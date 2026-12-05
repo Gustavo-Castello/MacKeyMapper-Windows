@@ -30,14 +30,15 @@ param(
     [switch]$KeepUsb,
     [switch]$Update,
     [switch]$Gui,         # janela de progresso em vez do console (Setup.exe e atualizacao pelo app)
-    [string]$RenderPreview # (dev) salva um PNG da janela de progresso e sai, sem instalar nada
+    [string]$RenderPreview, # (dev) salva um PNG da janela de progresso e sai, sem instalar nada
+    [string]$Lang           # (dev) forca pt, en ou es nos textos
 )
 
 $ErrorActionPreference = 'Stop'
 if ($RenderPreview) { $Gui = [switch]::new($true) }
 
 # --- Textos (pt / en / es) ------------------------------------------------
-$script:Lang = (Get-UICulture).TwoLetterISOLanguageName
+$script:Lang = if ($Lang) { $Lang } else { (Get-UICulture).TwoLetterISOLanguageName }
 $script:Strings = @{
     en = @{
         'title.install'  = 'Installing MacKeyMapper'

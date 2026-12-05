@@ -104,10 +104,10 @@
                               CellEditEnding="MapsGrid_CellEditEnding">
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="{local:Loc win.col.enabled}" Binding="{Binding Enabled}" Width="50"/>
-                            <DataGridTextColumn Header="{local:Loc win.col.name}" Binding="{Binding Name}" Width="1.2*"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.name}" Binding="{Binding Name}" Width="1.2*" MinWidth="120"/>
                             <DataGridTextColumn Header="{local:Loc win.col.key}" Binding="{Binding KeyLabel, Mode=OneWay}" IsReadOnly="True" Width="116"/>
                             <DataGridTextColumn Header="fn" Binding="{Binding FnLabel, Mode=OneWay}" IsReadOnly="True" Width="64"/>
-                            <DataGridTemplateColumn Header="{local:Loc win.col.action}" Width="1.1*" SortMemberPath="ActionLabel">
+                            <DataGridTemplateColumn Header="{local:Loc win.col.action}" Width="1.1*" MinWidth="130" SortMemberPath="ActionLabel">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{StaticResource AccentSoft}" CornerRadius="5"
@@ -118,7 +118,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{local:Loc win.col.argument}" Binding="{Binding Argument}" Width="0.9*"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.argument}" Binding="{Binding Argument}" Width="0.9*" MinWidth="110"/>
                             <DataGridCheckBoxColumn Header="{local:Loc win.col.suppress}" Binding="{Binding SuppressOriginal}" Width="66"/>
                         </DataGrid.Columns>
                     </DataGrid>

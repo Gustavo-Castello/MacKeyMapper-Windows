@@ -248,7 +248,7 @@ public static class Loc
             ["key.power"] = "Power/Lock",
             ["fn.any"] = "any",
             ["fn.with"] = "with fn",
-            ["fn.without"] = "without fn",
+            ["fn.without"] = "no fn",
             ["win.tip.hook"] = "Keyboard hook (pause/resume from the tray)",
             ["win.tip.fn"] = "Magic Keyboard fn: active when the cached HID descriptor sends fn/Lock as F24/F23",
             ["win.tip.battery"] = "Magic Keyboard charge (percentage over Bluetooth; bolt while charging)",

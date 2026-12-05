@@ -12,6 +12,12 @@ MacKeyMapper is a free, lightweight tray app that fixes the keys Windows does no
 Apple keyboard. No kernel driver, no Test Mode, no subscription, no account. It also works with
 **Secure Boot on**.
 
+![MacKeyMapper main window with the Mac top row mappings](docs/main-window.png)
+
+<p align="center">
+  <img src="docs/install-window.png" alt="The windowless installer's progress window" width="420">
+</p>
+
 > **Not affiliated with Apple.** "Apple" and "Magic Keyboard" are trademarks of Apple Inc.
 
 ---
