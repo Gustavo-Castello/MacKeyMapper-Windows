@@ -11,16 +11,20 @@
     5. aplica o patch do descritor HID (fn->F24, Lock->F23) nos teclados pareados;
     6. registra a tarefa de sistema que reaplica o patch sozinho (sem UAC) quando
        um teclado Apple novo/re-pareado aparecer;
-    7. cria o atalho no Menu Iniciar e abre o app.
+    7. liga o modo "cabo so carrega" (o teclado fica no Bluetooth enquanto carrega,
+       para o fn continuar funcionando; desligavel no app);
+    8. cria o atalho no Menu Iniciar e abre o app.
 
   Precisa de administrador (uma vez). Uso:
     powershell -ExecutionPolicy Bypass -File installer\Install-NoDriver.ps1
     ... -SkipBuild        (usa a saida ja existente em publish\win-x64)
     ... -NoLaunch         (nao abre o app ao final)
+    ... -KeepUsb          (nao liga o modo "cabo so carrega")
 #>
 param(
     [switch]$SkipBuild,
-    [switch]$NoLaunch
+    [switch]$NoLaunch,
+    [switch]$KeepUsb
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +36,7 @@ if (-not $isAdmin) {
     $a = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
     if ($SkipBuild) { $a += ' -SkipBuild' }
     if ($NoLaunch)  { $a += ' -NoLaunch' }
+    if ($KeepUsb)   { $a += ' -KeepUsb' }
     Start-Process powershell.exe -Verb RunAs -ArgumentList $a
     exit
 }
@@ -48,6 +53,7 @@ $exe        = Join-Path $appDir 'MacKeyMapper.UI.exe'
 $patchSrc   = Join-Path $repo 'tools\hid-probe\patch-fn-lock.ps1'
 $verifySrc  = Join-Path $repo 'tools\verify-nodriver.ps1'
 $regTask    = Join-Path $repo 'installer\register-autopatch.ps1'
+$cableSrc   = Join-Path $repo 'installer\cable-charge-only.ps1'
 
 # --- 1. Compila (single-file) --------------------------------------------
 $publish = Join-Path $repo 'publish\win-x64'
@@ -73,6 +79,7 @@ New-Item -ItemType Directory -Force -Path $appDir, $toolsDir | Out-Null
 Copy-Item (Join-Path $publish '*') $appDir -Recurse -Force
 Copy-Item $patchSrc  $toolsDir -Force
 if (Test-Path $verifySrc) { Copy-Item $verifySrc $toolsDir -Force }
+Copy-Item $cableSrc $toolsDir -Force
 Ok "Instalado em $installDir"
 
 # --- 4. Remove restos do driver antigo (best-effort) ---------------------
@@ -114,9 +121,18 @@ try {
 # --- 6. Registra a tarefa de auto-reaplicacao (SYSTEM, sob demanda) ------
 Step 'Registrando a auto-deteccao de teclados Apple'
 & $regTask -ScriptPath (Join-Path $toolsDir 'patch-fn-lock.ps1')
-Ok 'Tarefa registrada (reaplica sozinha, sem UAC)'
+Ok 'Tarefa registrada'
 
-# --- 7. Atalho no Menu Iniciar -------------------------------------------
+# --- 7. Cabo so carrega (fn tambem com o cabo ligado) --------------------
+if (-not $KeepUsb) {
+    Step 'Ligando "cabo so carrega" (fn funciona enquanto carrega)'
+    try {
+        & (Join-Path $toolsDir 'cable-charge-only.ps1') -Enable -Quiet
+        Ok 'Ligado. Desligue no app se quiser usar o teclado pelo cabo.'
+    } catch { Warn "Nao consegui ligar o modo cabo: $_" }
+}
+
+# --- 8. Atalho no Menu Iniciar -------------------------------------------
 Step 'Criando atalho'
 try {
     $sh = New-Object -ComObject WScript.Shell
@@ -129,7 +145,7 @@ try {
     Ok 'Atalho criado no Menu Iniciar'
 } catch { Warn "Nao consegui criar o atalho: $_" }
 
-# --- 8. Abre o app (como usuario, nao elevado) ---------------------------
+# --- 9. Abre o app (como usuario, nao elevado) ---------------------------
 if (-not $NoLaunch) {
     Step 'Abrindo o MacKeyMapper'
     # explorer inicia o processo como o usuario logado (sem herdar a elevacao).

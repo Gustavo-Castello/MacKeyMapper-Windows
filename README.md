@@ -10,7 +10,8 @@ on an Apple keyboard work as expected:
 - **Globe / fn key** alone opens the Windows emoji panel (`Win + .`)
 - **Lock button** (the one that replaces Touch ID) locks the PC
 - Optional **Mac-style shortcuts**: `⌘C/⌘V/⌘X/⌘A/⌘Z/⌘S…`, `⌘Q` (close), `⌘←/→` (line start/end), `⌘⇧3/⌘⇧4` (screenshots), `⌥` word navigation
-- A **battery icon** in the system tray with the keyboard's charge level (Bluetooth)
+- A **battery icon** in the system tray with the keyboard's charge level, and a bolt while the cable is charging it
+- **fn keeps working while charging**: the USB cable only charges and the keyboard stays on Bluetooth ("charge-only cable", on by default, can be turned off)
 - Everything can be mapped to other actions from the settings window
 
 It runs in the system tray and needs no subscription, no license key and no account.
@@ -41,9 +42,22 @@ If the keyboard does not respond to fn right after installing, restart the PC on
 ## Adding a new keyboard or re-pairing
 
 The fn fix is stored per paired keyboard. If you pair a new Magic Keyboard, or re-pair the same one,
-MacKeyMapper notices it automatically and applies the fix in the background, then shows a small
-notice in the tray. You can also force it from the tray menu: **"Ajustar fn do teclado Apple"**
-(*Fix fn on Apple keyboard*).
+MacKeyMapper notices it and shows a notice in the tray. Click **"Ajustar fn do teclado Apple"**
+(*Fix fn on Apple keyboard*) in the tray menu and accept the Windows administrator prompt (UAC);
+the fix is applied in a few seconds.
+
+## Charging over the USB cable
+
+When you plug the USB-C cable in, the Magic Keyboard normally switches from Bluetooth to a separate
+USB connection, and on that connection Windows hides the fn key from every app. To keep fn working,
+MacKeyMapper turns on **"Cabo só carrega"** (*charge-only cable*) during installation: it uses a
+standard Windows device-installation policy so Apple keyboards are not installed as USB devices.
+The cable then only charges, the keyboard stays on Bluetooth, and the tray icon shows the charging bolt.
+
+- If the cable was already plugged in when you turned it on, unplug it and plug it back in once.
+- Bluetooth must be on to type while charging.
+- To use the keyboard over the cable instead (without fn), turn off **"Cabo só carrega"** in the app
+  window or the tray menu (asks for administrator rights). Uninstalling also turns it off.
 
 ## Uninstall
 
@@ -63,14 +77,17 @@ Related files:
 - `MacKeyMapper.Core/FnDescriptorPatch.cs` – detects whether the descriptor fix is applied
 - `MacKeyMapper.Core/AppleKeyboardWatcher.cs` – watches for new or re-paired Apple keyboards
 - `tools/hid-probe/patch-fn-lock.ps1` – applies (or restores) the descriptor fix
-- `installer/` – installer, uninstaller and the scheduled task that re-applies the fix without a UAC prompt
+- `MacKeyMapper.Core/CableChargeOnly.cs` and `installer/cable-charge-only.ps1` – the charge-only cable mode
+- `MacKeyMapper.Core/BatteryReader.cs` – battery level and charging state from the keyboard's Bluetooth battery report
+- `installer/` – installer and uninstaller
 
 ## Limitations
 
-- The fn fix works over **Bluetooth**. Over the **USB-C cable** the fn key is not available in this version
-  (typing and the ⌘ shortcuts still work).
+- The fn fix works over **Bluetooth**. With "Cabo só carrega" turned off, the keyboard uses the USB cable
+  and the fn key is not available there (typing and the ⌘ shortcuts still work).
 - Tested on one keyboard model (`0x0321`). Other Apple keyboards may need the patch offsets adjusted.
-- After a Windows update that rebuilds Bluetooth pairings, the automatic re-apply runs on the next connection.
+- After re-pairing, or a Windows update that rebuilds Bluetooth pairings, use "Ajustar fn do teclado Apple"
+  from the tray menu once (one administrator prompt).
 
 ## Build from source
 
@@ -84,7 +101,7 @@ dotnet run -c Release --project MacKeyMapper.SmokeTest   # unit-style checks
 
 ## Credits
 
-Made by the **NerdWork** team. Powered by NerdWork.
+Made by the **NerdWork** team. **Powered by NerdWork** (also shown in the app window and tray menu).
 
 ## License
 

@@ -28,6 +28,8 @@ public partial class App : System.Windows.Application
     private ToolStripMenuItem? _miAppleFull;
     private ToolStripMenuItem? _miBattery;
     private ToolStripMenuItem? _miPatch;
+    private ToolStripMenuItem? _miCable;
+    private bool _cableBusy;
     private BatteryTrayIcon? _battery;
     private AppleKeyboardWatcher? _appleWatcher;
     private bool _autoPatching;
@@ -117,6 +119,13 @@ public partial class App : System.Windows.Application
         _miPatch.Click += (_, _) => _ = ApplyPatchManuallyAsync();
         menu.Items.Add(_miPatch);
 
+        _miCable = new ToolStripMenuItem("Cabo só carrega (fn também no cabo)")
+        {
+            ToolTipText = "Com o cabo ligado, o teclado continua no Bluetooth (o fn segue funcionando) e o cabo só carrega. Pede administrador.",
+        };
+        _miCable.Click += (_, _) => _ = SetCableChargeOnlyAsync(!CableChargeOnly.IsEnabled());
+        menu.Items.Add(_miCable);
+
         var miFolder = new ToolStripMenuItem("Abrir pasta de configuração");
         miFolder.Click += (_, _) =>
         {
@@ -126,6 +135,14 @@ public partial class App : System.Windows.Application
         menu.Items.Add(miFolder);
 
         menu.Items.Add(new ToolStripSeparator());
+
+        var miNerd = new ToolStripMenuItem("Powered by NerdWork");
+        miNerd.Click += (_, _) =>
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = ProjectUrl, UseShellExecute = true }); }
+            catch { /* sem navegador */ }
+        };
+        menu.Items.Add(miNerd);
 
         var miExit = new ToolStripMenuItem("Sair");
         miExit.Click += (_, _) => ExitApplication();
@@ -356,6 +373,36 @@ public partial class App : System.Windows.Application
         return null;
     }
 
+    public const string ProjectUrl = "https://github.com/Gustavo-Castello/MacKeyMapper-Windows";
+
+    /// <summary>
+    /// Liga/desliga o "cabo só carrega" (pede UAC) e devolve o estado final.
+    /// Usado pelo menu da bandeja e pela janela principal.
+    /// </summary>
+    public async Task<bool> SetCableChargeOnlyAsync(bool enable)
+    {
+        if (_cableBusy) return CableChargeOnly.IsEnabled();
+        _cableBusy = true;
+        try
+        {
+            if (CableChargeOnly.FindScript() == null)
+            {
+                _tray.ShowBalloonTip(5000, "MacKeyMapper", "Não encontrei o script do modo cabo. Reinstale o MacKeyMapper.", ToolTipIcon.Error);
+                return CableChargeOnly.IsEnabled();
+            }
+            bool final = await Task.Run(() => CableChargeOnly.Set(enable));
+            if (final == enable)
+            {
+                _tray.ShowBalloonTip(5000, "MacKeyMapper", enable
+                    ? "Cabo só carrega: ligado. Se o cabo estiver conectado, desconecte e conecte de novo."
+                    : "Cabo só carrega: desligado. Reconecte o cabo para usar o teclado pela USB.", ToolTipIcon.Info);
+            }
+            if (_miCable != null) _miCable.Checked = final;
+            return final;
+        }
+        finally { _cableBusy = false; }
+    }
+
     private void ShowMainWindow()
     {
         if (_mainWindow == null || !_mainWindow.IsLoaded)
@@ -397,6 +444,7 @@ public partial class App : System.Windows.Application
         if (_miApple != null) _miApple.Checked = _hook.AppleEditingShortcuts;
         if (_miAppleFull != null) _miAppleFull.Checked = _hook.AppleFullMode;
         if (_miBattery != null) _miBattery.Checked = _battery != null;
+        if (_miCable != null) _miCable.Checked = CableChargeOnly.IsEnabled();
         _tray.Text = $"MacKeyMapper ({estado})";
     }
 

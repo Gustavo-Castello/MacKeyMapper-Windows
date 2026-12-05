@@ -182,6 +182,23 @@
                     </Grid>
                     <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
 
+                    <!-- Cabo só carrega -->
+                    <Grid Margin="0,10,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Cabo só carrega" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="fn funciona com o cabo ligado" TextWrapping="Wrap"
+                                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="CableChargeOnlyCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                  ToolTip="Com o cabo ligado, o teclado continua no Bluetooth e o cabo só carrega, então o fn segue funcionando. Desligado, o teclado passa a usar o cabo (sem fn). Pede administrador."
+                                  Click="CableChargeOnly_Click"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
+
                     <!-- Iniciar com o Windows -->
                     <Grid Margin="0,10,0,10">
                         <Grid.ColumnDefinitions>
@@ -208,10 +225,18 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="SavedText" VerticalAlignment="Center" FontSize="12"
                        Foreground="{StaticResource TextSecondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
-            <Button Grid.Column="1" Content="Fechar para a bandeja" Style="{StaticResource AccentButton}"
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0" FontSize="12"
+                       Foreground="{StaticResource TextSecondary}">
+                <Run Text="Powered by"/>
+                <Hyperlink NavigateUri="https://github.com/Gustavo-Castello/MacKeyMapper-Windows"
+                           RequestNavigate="NerdWork_RequestNavigate" Foreground="{StaticResource Accent}"
+                           TextDecorations="{x:Null}"><Run Text="NerdWork" FontWeight="SemiBold"/></Hyperlink>
+            </TextBlock>
+            <Button Grid.Column="2" Content="Fechar para a bandeja" Style="{StaticResource AccentButton}"
                     Click="Close_Click" MinWidth="96"/>
         </Grid>
     </Grid>

@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         AppleShortcutsCheck.IsChecked = _options.AppleEditingShortcuts;
         AppleFullCheck.IsChecked = _options.AppleFullMode;
         BatteryIconCheck.IsChecked = _options.ShowBatteryTrayIcon;
+        CableChargeOnlyCheck.IsChecked = CableChargeOnly.IsEnabled();
         _loadingStartup = false;
 
         // Salva e aplica automaticamente quando a lista muda (add/remove/editar linha).
@@ -331,6 +332,31 @@ public partial class MainWindow : Window
         // O App é quem cria/destrói o ícone da bandeja e salva a preferência.
         (System.Windows.Application.Current as App)?.SetBatteryIconVisible(on);
         SetSaved(on ? "Bateria na bandeja ligada." : "Bateria na bandeja desligada.", Verde);
+    }
+
+    private async void CableChargeOnly_Click(object sender, RoutedEventArgs e)
+    {
+        bool want = CableChargeOnlyCheck.IsChecked == true;
+        if (System.Windows.Application.Current is not App app) return;
+        CableChargeOnlyCheck.IsEnabled = false;
+        SetSaved("Aguardando a permissão de administrador…", Cinza);
+        try
+        {
+            bool final = await app.SetCableChargeOnlyAsync(want);
+            CableChargeOnlyCheck.IsChecked = final;
+            if (final != want) SetSaved("Nada mudou (permissão negada?).", Ambar);
+            else SetSaved(final
+                ? "Cabo só carrega ligado. Se o cabo estiver conectado, reconecte-o."
+                : "Cabo só carrega desligado. Reconecte o cabo para usar o teclado pela USB.", Verde);
+        }
+        finally { CableChargeOnlyCheck.IsEnabled = true; }
+    }
+
+    private void NerdWork_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo { FileName = e.Uri.AbsoluteUri, UseShellExecute = true }); }
+        catch { /* sem navegador */ }
+        e.Handled = true;
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Hide();
