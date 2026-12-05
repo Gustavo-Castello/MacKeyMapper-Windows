@@ -1,4 +1,4 @@
-<Window x:Class="MacKeyMapper.UI.MainWindow"
+﻿<Window x:Class="MacKeyMapper.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MacKeyMapper.UI"
@@ -28,8 +28,8 @@
             <Image Source="Assets/MacKeyMapper.png" Width="46" Height="46" Margin="0,0,14,0"
                    RenderOptions.BitmapScalingMode="HighQuality"/>
             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Text="MacKeyMapper" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                <TextBlock Text="Seu Apple Magic Keyboard funcionando como no Mac."
+                <TextBlock Text="{local:Loc win.title}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                <TextBlock Text="{local:Loc win.subtitle}"
                            FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
             </StackPanel>
 
@@ -84,18 +84,18 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Margin="0,0,0,12">
-                        <TextBlock Text="Mapeamentos" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
-                        <TextBlock Text="O que cada tecla faz. Duplo-clique numa linha para editar."
+                        <TextBlock Text="{local:Loc win.maps.title}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock Text="{local:Loc win.maps.hint}"
                                    FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                     </StackPanel>
 
                     <WrapPanel Grid.Row="1" Margin="0,0,0,10">
-                        <Button Content="+ Adicionar" Style="{StaticResource AccentButton}" Click="Add_Click" Margin="0,0,8,8"/>
-                        <Button Content="Detectar tecla…" Click="Detect_Click" Margin="0,0,8,8"/>
-                        <Button Content="Fileira superior do Mac" Click="ApplyTopRow_Click" Margin="0,0,8,8"
+                        <Button Content="{local:Loc win.btn.add}" Style="{StaticResource AccentButton}" Click="Add_Click" Margin="0,0,8,8"/>
+                        <Button Content="{local:Loc win.btn.detect}" Click="Detect_Click" Margin="0,0,8,8"/>
+                        <Button Content="{local:Loc win.btn.topRow}" Click="ApplyTopRow_Click" Margin="0,0,8,8"
                                 ToolTip="Cria F1–F12 com brilho, mídia e volume (fn+F1–F12 continuam F1–F12 com o driver)"/>
-                        <Button Content="Editar" Click="Edit_Click" Margin="0,0,8,8"/>
-                        <Button Content="Remover" Click="Remove_Click" Margin="0,0,0,8"/>
+                        <Button Content="{local:Loc win.btn.edit}" Click="Edit_Click" Margin="0,0,8,8"/>
+                        <Button Content="{local:Loc win.btn.remove}" Click="Remove_Click" Margin="0,0,0,8"/>
                     </WrapPanel>
 
                     <DataGrid x:Name="MapsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
@@ -103,11 +103,11 @@
                               MouseDoubleClick="MapsGrid_MouseDoubleClick"
                               CellEditEnding="MapsGrid_CellEditEnding">
                         <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding Enabled}" Width="50"/>
-                            <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="1.2*"/>
-                            <DataGridTextColumn Header="Tecla" Binding="{Binding KeyLabel, Mode=OneWay}" IsReadOnly="True" Width="116"/>
+                            <DataGridCheckBoxColumn Header="{local:Loc win.col.enabled}" Binding="{Binding Enabled}" Width="50"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.name}" Binding="{Binding Name}" Width="1.2*"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.key}" Binding="{Binding KeyLabel, Mode=OneWay}" IsReadOnly="True" Width="116"/>
                             <DataGridTextColumn Header="fn" Binding="{Binding FnLabel, Mode=OneWay}" IsReadOnly="True" Width="64"/>
-                            <DataGridTemplateColumn Header="Ação" Width="1.1*" SortMemberPath="ActionLabel">
+                            <DataGridTemplateColumn Header="{local:Loc win.col.action}" Width="1.1*" SortMemberPath="ActionLabel">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{StaticResource AccentSoft}" CornerRadius="5"
@@ -118,8 +118,8 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="Argumento" Binding="{Binding Argument}" Width="0.9*"/>
-                            <DataGridCheckBoxColumn Header="Suprimir" Binding="{Binding SuppressOriginal}" Width="66"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.argument}" Binding="{Binding Argument}" Width="0.9*"/>
+                            <DataGridCheckBoxColumn Header="{local:Loc win.col.suppress}" Binding="{Binding SuppressOriginal}" Width="66"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </Grid>
@@ -128,7 +128,7 @@
             <!-- Ajustes rápidos -->
             <Border Grid.Column="1" Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="AJUSTES RÁPIDOS" FontSize="11" FontWeight="SemiBold"
+                    <TextBlock Text="{local:Loc win.quick.title}" FontSize="11" FontWeight="SemiBold"
                                Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
 
                     <!-- Atalhos estilo Mac -->
@@ -138,8 +138,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Atalhos estilo Mac" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
-                            <TextBlock Text="⌘C/⌘V, salvar, zoom, prints ⌘⇧3/⌘⇧4…" TextWrapping="Wrap"
+                            <TextBlock Text="{local:Loc win.quick.macShortcuts}" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="{local:Loc win.quick.macShortcuts.sub}" TextWrapping="Wrap"
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="AppleShortcutsCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
@@ -155,8 +155,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Modo Mac completo" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
-                            <TextBlock Text="⌘L, ⌘D, ⌘R, ⌘Tab, ⌘Espaço" TextWrapping="Wrap"
+                            <TextBlock Text="{local:Loc win.quick.macFull}" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="{local:Loc win.quick.macFull.sub}" TextWrapping="Wrap"
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="AppleFullCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
@@ -172,8 +172,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Bateria na bandeja" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
-                            <TextBlock Text="Ícone com a carga do teclado" TextWrapping="Wrap"
+                            <TextBlock Text="{local:Loc win.quick.battery}" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="{local:Loc win.quick.battery.sub}" TextWrapping="Wrap"
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="BatteryIconCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
@@ -189,8 +189,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Cabo só carrega" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
-                            <TextBlock Text="fn funciona com o cabo ligado" TextWrapping="Wrap"
+                            <TextBlock Text="{local:Loc win.quick.cable}" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="{local:Loc win.quick.cable.sub}" TextWrapping="Wrap"
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="CableChargeOnlyCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
@@ -206,15 +206,31 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-                            <TextBlock Text="Iniciar com o Windows" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
-                            <TextBlock Text="Abrir junto com o sistema" TextWrapping="Wrap"
+                            <TextBlock Text="{local:Loc win.quick.startup}" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="{local:Loc win.quick.startup.sub}" TextWrapping="Wrap"
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="StartWithWindowsCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
                                   Checked="StartWithWindows_Changed" Unchecked="StartWithWindows_Changed"/>
                     </Grid>
 
-                    <Button Content="Abrir pasta de configuração" Click="OpenConfigFolder_Click"
+                    <!-- Idioma -->
+                    <Grid Margin="0,10,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="{local:Loc win.quick.language}" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="{local:Loc win.quick.language.sub}" TextWrapping="Wrap"
+                                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <ComboBox x:Name="LanguageCombo" Grid.Column="1" MinWidth="150" VerticalAlignment="Center"
+                                  SelectionChanged="Language_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
+
+                    <Button Content="{local:Loc win.btn.openConfig}" Click="OpenConfigFolder_Click"
                             HorizontalAlignment="Stretch" Margin="0,16,0,0"/>
                 </StackPanel>
             </Border>
@@ -231,12 +247,12 @@
                        Foreground="{StaticResource TextSecondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
             <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0" FontSize="12"
                        Foreground="{StaticResource TextSecondary}">
-                <Run Text="Powered by"/>
+                <Run Text="{local:Loc win.powered}"/>
                 <Hyperlink NavigateUri="https://github.com/Gustavo-Castello/MacKeyMapper-Windows"
                            RequestNavigate="NerdWork_RequestNavigate" Foreground="{StaticResource Accent}"
                            TextDecorations="{x:Null}"><Run Text="NerdWork" FontWeight="SemiBold"/></Hyperlink>
             </TextBlock>
-            <Button Grid.Column="2" Content="Fechar para a bandeja" Style="{StaticResource AccentButton}"
+            <Button Grid.Column="2" Content="{local:Loc win.btn.close}" Style="{StaticResource AccentButton}"
                     Click="Close_Click" MinWidth="96"/>
         </Grid>
     </Grid>

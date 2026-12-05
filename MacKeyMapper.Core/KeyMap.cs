@@ -202,6 +202,10 @@ public class KeyMapperOptions
     [JsonProperty("checkForUpdates")]
     public bool CheckForUpdates { get; set; } = true;
 
+    /// <summary>Idioma do app: "auto" (idioma do Windows), "pt", "en" ou "es".</summary>
+    [JsonProperty("language")]
+    public string Language { get; set; } = "auto";
+
     [JsonProperty("maps")]
     public List<KeyMap> Maps { get; set; } = new();
 }

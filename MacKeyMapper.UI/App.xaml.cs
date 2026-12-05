@@ -46,6 +46,7 @@ public partial class App : System.Windows.Application
         // ---------- Carrega configuração ----------
         _config = new AppConfig();
         _options = _config.Load();
+        Loc.Apply(_options.Language);
 
         // ---------- Monta os componentes ----------
         _remapper = new KeyRemapper(_options.Maps, _options.LogKeyEvents);
@@ -79,23 +80,23 @@ public partial class App : System.Windows.Application
         var menu = new ContextMenuStrip();
 
         // Cabeçalho de status (somente leitura), atualizado ao abrir o menu.
-        _miStatus = new ToolStripMenuItem("MacKeyMapper") { Enabled = false };
+        _miStatus = new ToolStripMenuItem(Loc.T("tray.status.app")) { Enabled = false };
         menu.Items.Add(_miStatus);
         menu.Items.Add(new ToolStripSeparator());
 
-        var miOpen = new ToolStripMenuItem("Abrir configuração…");
+        var miOpen = new ToolStripMenuItem(Loc.T("tray.open"));
         miOpen.Click += (_, _) => ShowMainWindow();
         menu.Items.Add(miOpen);
 
-        _miToggle = new ToolStripMenuItem("Pausar remapeamento");
+        _miToggle = new ToolStripMenuItem(Loc.T("tray.pause"));
         _miToggle.Click += (_, _) => ToggleHook();
         menu.Items.Add(_miToggle);
 
-        _miStartup = new ToolStripMenuItem("Iniciar com o Windows") { CheckOnClick = true };
+        _miStartup = new ToolStripMenuItem(Loc.T("tray.startup")) { CheckOnClick = true };
         _miStartup.Click += (_, _) => StartupRegistrar.SetEnabled(_miStartup.Checked);
         menu.Items.Add(_miStartup);
 
-        _miApple = new ToolStripMenuItem("Atalhos estilo Mac (⌘C/⌘V/⌘S/print…)") { CheckOnClick = true };
+        _miApple = new ToolStripMenuItem(Loc.T("tray.macShortcuts")) { CheckOnClick = true };
         _miApple.Click += (_, _) =>
         {
             _hook.AppleEditingShortcuts = _miApple.Checked;
@@ -104,7 +105,7 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(_miApple);
 
-        _miAppleFull = new ToolStripMenuItem("Modo Mac completo (⌘L/⌘D/⌘R/⌘Tab)") { CheckOnClick = true };
+        _miAppleFull = new ToolStripMenuItem(Loc.T("tray.macFull")) { CheckOnClick = true };
         _miAppleFull.Click += (_, _) =>
         {
             _hook.AppleFullMode = _miAppleFull.Checked;
@@ -113,25 +114,25 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(_miAppleFull);
 
-        _miBattery = new ToolStripMenuItem("Mostrar bateria na bandeja") { CheckOnClick = true };
+        _miBattery = new ToolStripMenuItem(Loc.T("tray.battery")) { CheckOnClick = true };
         _miBattery.Click += (_, _) => SetBatteryIconVisible(_miBattery.Checked);
         menu.Items.Add(_miBattery);
 
-        _miPatch = new ToolStripMenuItem("Ajustar fn do teclado Apple")
+        _miPatch = new ToolStripMenuItem(Loc.T("tray.patch"))
         {
-            ToolTipText = "Reaplica o ajuste (fn→F24) caso um teclado Apple novo ou re-pareado tenha perdido o patch.",
+            ToolTipText = Loc.T("tray.patch.tip"),
         };
         _miPatch.Click += (_, _) => _ = ApplyPatchManuallyAsync();
         menu.Items.Add(_miPatch);
 
-        _miCable = new ToolStripMenuItem("Cabo só carrega (fn também no cabo)")
+        _miCable = new ToolStripMenuItem(Loc.T("tray.cable"))
         {
-            ToolTipText = "Com o cabo ligado, o teclado continua no Bluetooth (o fn segue funcionando) e o cabo só carrega. Pede administrador.",
+            ToolTipText = Loc.T("tray.cable.tip"),
         };
         _miCable.Click += (_, _) => _ = SetCableChargeOnlyAsync(!CableChargeOnly.IsEnabled());
         menu.Items.Add(_miCable);
 
-        var miFolder = new ToolStripMenuItem("Abrir pasta de configuração");
+        var miFolder = new ToolStripMenuItem(Loc.T("tray.openFolder"));
         miFolder.Click += (_, _) =>
         {
             try { Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = _config.ConfigDirectory, UseShellExecute = true }); }
@@ -141,11 +142,11 @@ public partial class App : System.Windows.Application
 
         menu.Items.Add(new ToolStripSeparator());
 
-        _miUpdate = new ToolStripMenuItem("Procurar atualizações");
+        _miUpdate = new ToolStripMenuItem(Loc.T("tray.checkUpdates"));
         _miUpdate.Click += (_, _) => _ = OnUpdateMenuClickAsync();
         menu.Items.Add(_miUpdate);
 
-        _miAutoUpdate = new ToolStripMenuItem("Avisar sobre novas versões") { CheckOnClick = true, Checked = _options.CheckForUpdates };
+        _miAutoUpdate = new ToolStripMenuItem(Loc.T("tray.updateNotices")) { CheckOnClick = true, Checked = _options.CheckForUpdates };
         _miAutoUpdate.Click += (_, _) =>
         {
             _options.CheckForUpdates = _miAutoUpdate.Checked;
@@ -161,7 +162,7 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(miNerd);
 
-        var miExit = new ToolStripMenuItem("Sair");
+        var miExit = new ToolStripMenuItem(Loc.T("tray.exit"));
         miExit.Click += (_, _) => ExitApplication();
         menu.Items.Add(miExit);
 
@@ -207,11 +208,8 @@ public partial class App : System.Windows.Application
         if (_hookStartError != null)
         {
             System.Windows.MessageBox.Show(
-                "Não foi possível instalar o hook de teclado.\n\n" +
-                $"{_hookStartError.Message}\n\n" +
-                "O app continuará aberto, mas o remapeamento ficará inativo até que o problema seja resolvido " +
-                "(tente reiniciar o app; alguns antivírus bloqueiam hooks de teclado).",
-                "MacKeyMapper", MessageBoxButton.OK, MessageBoxImage.Error);
+                Loc.T("msg.hookFailed", _hookStartError.Message),
+                Loc.T("msg.hookFailed.title"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
         // Ativação automática: no primeiro início com o driver presente, aplica o
@@ -284,12 +282,12 @@ public partial class App : System.Windows.Application
         _autoPatching = true;
         try
         {
-            _tray.ShowBalloonTip(3000, "MacKeyMapper", "Teclado Apple detectado — ajustando o fn…", ToolTipIcon.Info);
+            _tray.ShowBalloonTip(3000, "MacKeyMapper", Loc.T("msg.autopatch.detected"), ToolTipIcon.Info);
 
             if (!RunAutoPatchTask())
             {
                 _tray.ShowBalloonTip(6000, "MacKeyMapper",
-                    "Teclado Apple detectado. Abra o menu da bandeja e clique em \"Ajustar fn do teclado Apple\".",
+                    Loc.T("msg.autopatch.manual"),
                     ToolTipIcon.Warning);
                 return;
             }
@@ -297,12 +295,12 @@ public partial class App : System.Windows.Application
             if (await WaitPatchAppliedAsync())
             {
                 try { _remapper.Reload(_options.Maps); } catch { /* segue */ }
-                _tray.ShowBalloonTip(4000, "MacKeyMapper", "Teclado Apple ajustado ✓ (fn pronto)", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(4000, "MacKeyMapper", Loc.T("msg.autopatch.ok"), ToolTipIcon.Info);
             }
             else
             {
                 _tray.ShowBalloonTip(6000, "MacKeyMapper",
-                    "Não consegui ajustar automaticamente. Use \"Ajustar fn do teclado Apple\" no menu da bandeja.",
+                    Loc.T("msg.autopatch.fail"),
                     ToolTipIcon.Warning);
             }
         }
@@ -319,15 +317,15 @@ public partial class App : System.Windows.Application
             bool started = RunAutoPatchTask() || RunPatchScriptElevated();
             if (!started)
             {
-                _tray.ShowBalloonTip(5000, "MacKeyMapper", "Não encontrei o ajuste do teclado para aplicar.", ToolTipIcon.Error);
+                _tray.ShowBalloonTip(5000, "MacKeyMapper", Loc.T("msg.patch.notFound"), ToolTipIcon.Error);
                 return;
             }
-            _tray.ShowBalloonTip(3000, "MacKeyMapper", "Ajustando o teclado…", ToolTipIcon.Info);
+            _tray.ShowBalloonTip(3000, "MacKeyMapper", Loc.T("msg.patch.running"), ToolTipIcon.Info);
             if (await WaitPatchAppliedAsync())
             {
                 try { _remapper.Reload(_options.Maps); } catch { /* segue */ }
                 _appleWatcher?.Rearm();
-                _tray.ShowBalloonTip(4000, "MacKeyMapper", "Teclado ajustado ✓ (fn pronto)", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(4000, "MacKeyMapper", Loc.T("msg.patch.ok"), ToolTipIcon.Info);
             }
         }
         finally { _autoPatching = false; }
@@ -419,15 +417,15 @@ public partial class App : System.Windows.Application
         {
             if (manual)
                 _tray.ShowBalloonTip(4000, "MacKeyMapper",
-                    $"Você já está na versão mais recente (v{UpdateChecker.CurrentVersion}).", ToolTipIcon.Info);
+                    Loc.T("msg.update.uptodate", UpdateChecker.CurrentVersion.ToString()), ToolTipIcon.Info);
             return;
         }
         _pendingUpdate = info;
-        if (_miUpdate != null) _miUpdate.Text = $"Atualizar para a versão {info.Version}…";
+        if (_miUpdate != null) _miUpdate.Text = Loc.T("tray.updateTo", info.Version.ToString());
         if (manual) await InstallUpdateAsync(info);
         else
             _tray.ShowBalloonTip(10000, "MacKeyMapper",
-                $"Versão {info.Version} disponível. Clique aqui para atualizar.", ToolTipIcon.Info);
+                Loc.T("msg.update.available", info.Version.ToString()), ToolTipIcon.Info);
     }
 
     /// <summary>Pergunta, baixa, confere e roda o instalador (UAC). O instalador reinicia o app.</summary>
@@ -435,24 +433,22 @@ public partial class App : System.Windows.Application
     {
         if (_updating) return;
         var r = System.Windows.MessageBox.Show(
-            $"Instalar o MacKeyMapper {info.Version} agora?\n\n" +
-            "O app baixa a versão nova do GitHub, pede permissão de administrador uma vez e reinicia sozinho. " +
-            "Suas configurações são mantidas.\n\nVersão atual: " + UpdateChecker.CurrentVersion,
-            "Atualizar MacKeyMapper", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            Loc.T("msg.update.ask", info.Version.ToString(), UpdateChecker.CurrentVersion.ToString()),
+            Loc.T("msg.update.title"), MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
         _updating = true;
         try
         {
-            _tray.ShowBalloonTip(3000, "MacKeyMapper", $"Baixando a versão {info.Version}…", ToolTipIcon.Info);
+            _tray.ShowBalloonTip(3000, "MacKeyMapper", Loc.T("msg.update.downloading", info.Version.ToString()), ToolTipIcon.Info);
             string installer = await Task.Run(() => UpdateChecker.DownloadAsync(info));
             if (!UpdateChecker.RunInstaller(installer))
-                _tray.ShowBalloonTip(5000, "MacKeyMapper", "Atualização cancelada.", ToolTipIcon.Warning);
+                _tray.ShowBalloonTip(5000, "MacKeyMapper", Loc.T("msg.update.cancelled"), ToolTipIcon.Warning);
             // Se o UAC foi aceito, o instalador encerra este processo e abre a versão nova.
         }
         catch (Exception ex)
         {
-            _tray.ShowBalloonTip(8000, "MacKeyMapper", "Não consegui atualizar: " + ex.Message, ToolTipIcon.Error);
+            _tray.ShowBalloonTip(8000, "MacKeyMapper", Loc.T("msg.update.failed", ex.Message), ToolTipIcon.Error);
         }
         finally { _updating = false; }
     }
@@ -469,15 +465,15 @@ public partial class App : System.Windows.Application
         {
             if (CableChargeOnly.FindScript() == null)
             {
-                _tray.ShowBalloonTip(5000, "MacKeyMapper", "Não encontrei o script do modo cabo. Reinstale o MacKeyMapper.", ToolTipIcon.Error);
+                _tray.ShowBalloonTip(5000, "MacKeyMapper", Loc.T("msg.cable.noScript"), ToolTipIcon.Error);
                 return CableChargeOnly.IsEnabled();
             }
             bool final = await Task.Run(() => CableChargeOnly.Set(enable));
             if (final == enable)
             {
                 _tray.ShowBalloonTip(5000, "MacKeyMapper", enable
-                    ? "Cabo só carrega: ligado. Se o cabo estiver conectado, desconecte e conecte de novo."
-                    : "Cabo só carrega: desligado. Reconecte o cabo para usar o teclado pela USB.", ToolTipIcon.Info);
+                    ? Loc.T("win.cable.on")
+                    : Loc.T("win.cable.off"), ToolTipIcon.Info);
             }
             if (_miCable != null) _miCable.Checked = final;
             return final;
@@ -517,11 +513,11 @@ public partial class App : System.Windows.Application
     private void RefreshTrayMenu()
     {
         bool ativo = _hookEnabled && _hookStartError == null;
-        string fn = FnDescriptorPatch.IsApplied() ? "fn ativo (F24)" : "fn não ativado";
-        string estado = ativo ? "Ativo" : "Pausado";
+        string fn = FnDescriptorPatch.IsApplied() ? Loc.T("tray.status.fnOn") : Loc.T("tray.status.fnOff");
+        string estado = ativo ? Loc.T("tray.status.active") : Loc.T("tray.status.paused");
 
-        if (_miStatus != null) _miStatus.Text = $"MacKeyMapper — {estado} · {fn}";
-        if (_miToggle != null) _miToggle.Text = ativo ? "Pausar remapeamento" : "Retomar remapeamento";
+        if (_miStatus != null) _miStatus.Text = $"{Loc.T("tray.status.app")} — {estado} · {fn}";
+        if (_miToggle != null) _miToggle.Text = ativo ? Loc.T("tray.pause") : Loc.T("tray.resume");
         if (_miStartup != null) _miStartup.Checked = StartupRegistrar.IsEnabled();
         if (_miApple != null) _miApple.Checked = _hook.AppleEditingShortcuts;
         if (_miAppleFull != null) _miAppleFull.Checked = _hook.AppleFullMode;

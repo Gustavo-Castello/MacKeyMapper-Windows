@@ -154,6 +154,17 @@ Check("BatteryStatus.None é ausente e sem carga", !BatteryStatus.None.Present &
 var bs = new BatteryStatus(true, 87, true);
 Check("BatteryStatus guarda %, presença e carregando", bs.Present && bs.Percent == 87 && bs.Charging);
 
+// ---------- Localization: idioma pelo Windows e fallback ----------
+Check("idioma do Windows pt-BR vira pt", Loc.FromCulture(new System.Globalization.CultureInfo("pt-BR")) == "pt");
+Check("idioma do Windows es-MX vira es", Loc.FromCulture(new System.Globalization.CultureInfo("es-MX")) == "es");
+Check("idioma sem tradução (fr-FR) cai em inglês", Loc.FromCulture(new System.Globalization.CultureInfo("fr-FR")) == "en");
+Loc.Apply("pt"); Check("forçar pt traz o texto em português", Loc.T("tray.open") == "Abrir configuração…");
+Loc.Apply("es"); Check("forçar es traz o texto em espanhol", Loc.T("tray.open") == "Abrir configuración…");
+Loc.Apply("en"); Check("forçar en traz o texto em inglês", Loc.T("tray.open") == "Open settings…");
+Check("chave inexistente devolve a própria chave", Loc.T("nao.existe") == "nao.existe");
+Check("texto com argumento formata", Loc.T("tray.updateTo", "2.2.0") == "Update to version 2.2.0…");
+Loc.Apply("auto");
+
 // ---------- UpdateChecker: leitura da release do GitHub ----------
 Check("tag v2.1.0 vira 2.1.0", UpdateChecker.ParseTag("v2.1.0") == new Version(2, 1, 0));
 Check("tag 2.2 vira 2.2.0", UpdateChecker.ParseTag("2.2") == new Version(2, 2, 0));

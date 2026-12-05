@@ -57,6 +57,10 @@ public partial class MainWindow : Window
         AppleFullCheck.IsChecked = _options.AppleFullMode;
         BatteryIconCheck.IsChecked = _options.ShowBatteryTrayIcon;
         CableChargeOnlyCheck.IsChecked = CableChargeOnly.IsEnabled();
+        foreach (var (code, name) in Loc.Choices)
+            LanguageCombo.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = name, Tag = code });
+        foreach (System.Windows.Controls.ComboBoxItem item in LanguageCombo.Items)
+            if ((string)item.Tag == _options.Language) LanguageCombo.SelectedItem = item;
         _loadingStartup = false;
 
         // Salva e aplica automaticamente quando a lista muda (add/remove/editar linha).
@@ -332,6 +336,17 @@ public partial class MainWindow : Window
         // O App é quem cria/destrói o ícone da bandeja e salva a preferência.
         (System.Windows.Application.Current as App)?.SetBatteryIconVisible(on);
         SetSaved(on ? "Bateria na bandeja ligada." : "Bateria na bandeja desligada.", Verde);
+    }
+
+    private void Language_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingStartup || LanguageCombo.SelectedItem is not System.Windows.Controls.ComboBoxItem item) return;
+        string code = (string)item.Tag;
+        if (code == _options.Language) return;
+        _options.Language = code;
+        try { _config.Save(_options); } catch { /* segue em memória */ }
+        // Trocar o idioma vale ao reabrir o app (os textos já montados não são refeitos).
+        SetSaved(Loc.T("win.quick.language.sub"), Verde);
     }
 
     private async void CableChargeOnly_Click(object sender, RoutedEventArgs e)
