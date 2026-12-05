@@ -4,14 +4,21 @@ using System.Linq;
 namespace MacKeyMapper.Core;
 
 /// <summary>
-/// Descrição amigável de uma ação disponível na interface.
+/// Descrição amigável de uma ação disponível na interface. O texto vem do idioma atual
+/// (ver <see cref="Loc"/>); <see cref="LabelKey"/> é a chave de tradução.
 /// </summary>
-public sealed record ActionInfo(ActionType Type, string Label);
+public sealed record ActionInfo(ActionType Type, string LabelKey)
+{
+    public string Label => Loc.T(LabelKey);
+}
 
 /// <summary>
 /// Preset de uma tecla da fileira superior do Magic Keyboard (comportamento do macOS).
 /// </summary>
-public sealed record TopRowKey(int VirtualKey, string Name, ActionType Action);
+public sealed record TopRowKey(int VirtualKey, string NameKey, ActionType Action)
+{
+    public string Name => Loc.T(NameKey);
+}
 
 /// <summary>
 /// Catálogo central de ações e dos presets da fileira superior. Mantém os rótulos
@@ -24,29 +31,29 @@ public static class ActionCatalog
     /// </summary>
     public static IReadOnlyList<ActionInfo> All { get; } = new List<ActionInfo>
     {
-        new(ActionType.None, "Nenhuma (deixa a tecla passar)"),
-        new(ActionType.LockWorkstation, "Bloquear estação de trabalho"),
-        new(ActionType.Sleep, "Suspender computador"),
-        new(ActionType.BrightnessDown, "Diminuir brilho do display interno"),
-        new(ActionType.BrightnessUp, "Aumentar brilho do display interno"),
-        new(ActionType.TaskView, "Visão de tarefas (Win+Tab)"),
-        new(ActionType.Search, "Buscar (Win+S)"),
-        new(ActionType.ShowDesktop, "Mostrar área de trabalho (Win+D)"),
-        new(ActionType.Notifications, "Notificações (Win+N)"),
-        new(ActionType.Dictation, "Digitação por voz (Win+H)"),
-        new(ActionType.Emoji, "Painel de emoji (Win+.)"),
-        new(ActionType.Screenshot, "Captura de tela (Win+Shift+S)"),
-        new(ActionType.VolumeUp, "Aumentar volume"),
-        new(ActionType.VolumeDown, "Diminuir volume"),
-        new(ActionType.VolumeMute, "Alternar mudo"),
-        new(ActionType.MediaPlayPause, "Reproduzir / pausar"),
-        new(ActionType.MediaNextTrack, "Próxima faixa"),
-        new(ActionType.MediaPrevTrack, "Faixa anterior"),
-        new(ActionType.MediaStop, "Parar mídia"),
-        new(ActionType.Shortcut, "Atalho do teclado (ex.: WIN+TAB)"),
-        new(ActionType.LaunchApp, "Iniciar aplicativo"),
-        new(ActionType.RunCommand, "Executar comando"),
-        new(ActionType.SendKey, "Enviar uma tecla (código virtual)"),
+        new(ActionType.None, "act.none"),
+        new(ActionType.LockWorkstation, "act.lock"),
+        new(ActionType.Sleep, "act.sleep"),
+        new(ActionType.BrightnessDown, "act.brightDown"),
+        new(ActionType.BrightnessUp, "act.brightUp"),
+        new(ActionType.TaskView, "act.taskView"),
+        new(ActionType.Search, "act.search"),
+        new(ActionType.ShowDesktop, "act.showDesktop"),
+        new(ActionType.Notifications, "act.notifications"),
+        new(ActionType.Dictation, "act.dictation"),
+        new(ActionType.Emoji, "act.emoji"),
+        new(ActionType.Screenshot, "act.screenshot"),
+        new(ActionType.VolumeUp, "act.volUp"),
+        new(ActionType.VolumeDown, "act.volDown"),
+        new(ActionType.VolumeMute, "act.mute"),
+        new(ActionType.MediaPlayPause, "act.playPause"),
+        new(ActionType.MediaNextTrack, "act.nextTrack"),
+        new(ActionType.MediaPrevTrack, "act.prevTrack"),
+        new(ActionType.MediaStop, "act.stop"),
+        new(ActionType.Shortcut, "act.shortcut"),
+        new(ActionType.LaunchApp, "act.launch"),
+        new(ActionType.RunCommand, "act.runCmd"),
+        new(ActionType.SendKey, "act.sendKey"),
     };
 
     /// <summary>
@@ -54,18 +61,18 @@ public static class ActionCatalog
     /// </summary>
     public static IReadOnlyList<TopRowKey> TopRow { get; } = new List<TopRowKey>
     {
-        new(NativeMethods.VK_F1,  "Brilho -",           ActionType.BrightnessDown),
-        new(NativeMethods.VK_F2,  "Brilho +",           ActionType.BrightnessUp),
-        new(NativeMethods.VK_F3,  "Visão de tarefas",   ActionType.TaskView),
-        new(NativeMethods.VK_F4,  "Buscar",             ActionType.Search),
-        new(NativeMethods.VK_F5,  "Digitação por voz",  ActionType.Dictation),
-        new(NativeMethods.VK_F6,  "Não perturbe",       ActionType.Notifications),
-        new(NativeMethods.VK_F7,  "Faixa anterior",     ActionType.MediaPrevTrack),
-        new(NativeMethods.VK_F8,  "Reproduzir / pausar", ActionType.MediaPlayPause),
-        new(NativeMethods.VK_F9,  "Próxima faixa",      ActionType.MediaNextTrack),
-        new(NativeMethods.VK_F10, "Mudo",               ActionType.VolumeMute),
-        new(NativeMethods.VK_F11, "Volume -",           ActionType.VolumeDown),
-        new(NativeMethods.VK_F12, "Volume +",           ActionType.VolumeUp),
+        new(NativeMethods.VK_F1,  "top.brightDown",  ActionType.BrightnessDown),
+        new(NativeMethods.VK_F2,  "top.brightUp",    ActionType.BrightnessUp),
+        new(NativeMethods.VK_F3,  "top.taskView",    ActionType.TaskView),
+        new(NativeMethods.VK_F4,  "top.search",      ActionType.Search),
+        new(NativeMethods.VK_F5,  "top.dictation",   ActionType.Dictation),
+        new(NativeMethods.VK_F6,  "top.dnd",         ActionType.Notifications),
+        new(NativeMethods.VK_F7,  "top.prevTrack",   ActionType.MediaPrevTrack),
+        new(NativeMethods.VK_F8,  "top.playPause",   ActionType.MediaPlayPause),
+        new(NativeMethods.VK_F9,  "top.nextTrack",   ActionType.MediaNextTrack),
+        new(NativeMethods.VK_F10, "top.mute",        ActionType.VolumeMute),
+        new(NativeMethods.VK_F11, "top.volDown",     ActionType.VolumeDown),
+        new(NativeMethods.VK_F12, "top.volUp",       ActionType.VolumeUp),
     };
 
     /// <summary>
@@ -73,8 +80,8 @@ public static class ActionCatalog
     /// </summary>
     public static IReadOnlyList<TopRowKey> DriverKeys { get; } = new List<TopRowKey>
     {
-        new(SpecialKeys.LockButton, "Botão de bloqueio (Touch ID)", ActionType.LockWorkstation),
-        new(SpecialKeys.FnTap,      "fn/globo sozinho",             ActionType.Emoji),
+        new(SpecialKeys.LockButton, "drv.lockButton", ActionType.LockWorkstation),
+        new(SpecialKeys.FnTap,      "drv.fnTap",      ActionType.Emoji),
     };
 
     public static string LabelFor(ActionType type) =>

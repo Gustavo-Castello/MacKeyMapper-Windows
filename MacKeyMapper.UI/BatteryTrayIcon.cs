@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -36,16 +36,16 @@ public sealed class BatteryTrayIcon : IDisposable
         _dispatcher = dispatcher;
 
         var menu = new ContextMenuStrip();
-        var miOpen = new ToolStripMenuItem("Abrir configuração…");
+        var miOpen = new ToolStripMenuItem(Loc.T("tray.open"));
         miOpen.Click += (_, _) => OpenRequested?.Invoke();
         menu.Items.Add(miOpen);
-        var miHide = new ToolStripMenuItem("Esconder ícone da bateria");
+        var miHide = new ToolStripMenuItem(Loc.T("tray.hideIcon"));
         miHide.Click += (_, _) => HideRequested?.Invoke();
         menu.Items.Add(miHide);
 
         _icon = new NotifyIcon
         {
-            Text = "Bateria do teclado",
+            Text = Loc.T("tray.batteryTitle"),
             Visible = true,
             Icon = SystemIcons.Application,
             ContextMenuStrip = menu,
@@ -89,11 +89,11 @@ public sealed class BatteryTrayIcon : IDisposable
 
     private static string Tooltip(BatteryStatus s)
     {
-        if (!s.Present) return "Teclado não encontrado";
+        if (!s.Present) return Loc.T("win.battery.none");
         if (s.Percent is int p)
-            return !s.Charging ? $"Teclado: {p}%"
-                : p >= 100 ? $"Teclado: {p}% (no cabo, carga completa)" : $"Teclado: {p}% (carregando)";
-        return s.Charging ? "Teclado: carregando" : "Teclado: carga indisponível";
+            return !s.Charging ? Loc.T("win.battery.pct", p)
+                : p >= 100 ? Loc.T("win.battery.full", p) : Loc.T("win.battery.charging.pct", p);
+        return s.Charging ? Loc.T("win.battery.charging") : Loc.T("win.battery.unavailable");
     }
 
     // NotifyIcon.Text aceita no máximo 63 caracteres.

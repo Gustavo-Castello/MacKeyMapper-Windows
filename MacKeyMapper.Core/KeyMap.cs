@@ -68,18 +68,18 @@ public static class SpecialKeys
 
     public static string Describe(int virtualKey) => virtualKey switch
     {
-        FnTap => "fn sozinho",
-        LockButton => "Botão de bloqueio",
-        0x08 => "Delete (⌫)",
-        0x2E => "Delete frente",
-        0x5F => "Power/Bloqueio",
-        0xAD => "Mudo",
-        0xAE => "Volume -",
-        0xAF => "Volume +",
-        0xB0 => "Próxima faixa",
-        0xB1 => "Faixa anterior",
-        0xB2 => "Parar mídia",
-        0xB3 => "Play/Pause",
+        FnTap => Loc.T("drv.fnTap"),
+        LockButton => Loc.T("drv.lockButton"),
+        0x08 => Loc.T("key.delete"),
+        0x2E => Loc.T("key.deleteFwd"),
+        0x5F => Loc.T("key.power"),
+        0xAD => Loc.T("top.mute"),
+        0xAE => Loc.T("top.volDown"),
+        0xAF => Loc.T("top.volUp"),
+        0xB0 => Loc.T("top.nextTrack"),
+        0xB1 => Loc.T("top.prevTrack"),
+        0xB2 => Loc.T("act.stop"),
+        0xB3 => Loc.T("top.playPause"),
         >= 0x70 and <= 0x7B => "F" + (virtualKey - 0x6F), // F1..F12
         _ => $"0x{virtualKey:X2}",
     };
@@ -132,9 +132,9 @@ public class KeyMap
     [JsonIgnore]
     public string FnLabel => Fn switch
     {
-        FnMode.WithoutFn => "sem fn",
-        FnMode.WithFn => "com fn",
-        _ => "sempre",
+        FnMode.WithoutFn => Loc.T("fn.without"),
+        FnMode.WithFn => Loc.T("fn.with"),
+        _ => Loc.T("fn.any"),
     };
 
     /// <summary>Rótulo da tecla de origem (apenas interface).</summary>

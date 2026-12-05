@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -71,7 +71,7 @@ public partial class MainWindow : Window
         timer.Tick += (_, _) => UpdateStatus();
         timer.Start();
 
-        SetSaved("As alterações são salvas automaticamente.", Cinza);
+        SetSaved(Loc.T("win.saved.auto"), Cinza);
 
         // Bateria no cabeçalho: leitura inicial + atualização a cada 10s (fora da thread de UI).
         UpdateBattery();
@@ -101,7 +101,7 @@ public partial class MainWindow : Window
         if (!s.Present)
         {
             BatteryText.Text = "—";
-            BatteryChip.ToolTip = "Teclado não encontrado";
+            BatteryChip.ToolTip = Loc.T("win.battery.none");
             BatteryFill.Width = 0;
             return;
         }
@@ -111,16 +111,16 @@ public partial class MainWindow : Window
             BatteryFill.Width = Math.Max(2.0, BatTrackWidth * Math.Clamp(p, 0, 100) / 100.0);
             BatteryFill.Background = p <= 15 ? BatVermelho : p <= 35 ? BatAmbar : BatVerde;
             BatteryText.Text = $"{p}%";
-            BatteryChip.ToolTip = !s.Charging ? $"Teclado: {p}%"
-                : p >= 100 ? $"Teclado: {p}% (no cabo, carga completa)" : $"Teclado: {p}% (carregando)";
+            BatteryChip.ToolTip = !s.Charging ? Loc.T("win.battery.pct", p)
+                : p >= 100 ? Loc.T("win.battery.full", p) : Loc.T("win.battery.charging.pct", p);
         }
         else
         {
             // Sem porcentagem (ex.: no cabo, via USB) — mostra só o estado de carga.
             BatteryFill.Width = BatTrackWidth;
             BatteryFill.Background = BatVerde;
-            BatteryText.Text = s.Charging ? "No cabo" : "—";
-            BatteryChip.ToolTip = s.Charging ? "Teclado: carregando" : "Teclado: carga indisponível";
+            BatteryText.Text = s.Charging ? Loc.T("win.battery.cable") : "—";
+            BatteryChip.ToolTip = s.Charging ? Loc.T("win.battery.charging") : Loc.T("win.battery.unavailable");
         }
     }
 
@@ -143,11 +143,11 @@ public partial class MainWindow : Window
         {
             _config.Save(_options);
             _remapper.Reload(_options.Maps);
-            SetSaved($"Salvo automaticamente · {DateTime.Now:HH:mm:ss}", Verde);
+            SetSaved(Loc.T("win.saved.autoAt", DateTime.Now.ToString("HH:mm:ss")), Verde);
         }
         catch (Exception ex)
         {
-            SetSaved($"Falha ao salvar: {ex.Message}", Ambar);
+            SetSaved(Loc.T("win.saved.fail", ex.Message), Ambar);
         }
     }
 
@@ -161,11 +161,11 @@ public partial class MainWindow : Window
     {
         bool hookOk = _hook.IsRunning;
         HookDot.Fill = hookOk ? Verde : Ambar;
-        HookText.Text = hookOk ? "Remapeamento ativo" : "Remapeamento pausado";
+        HookText.Text = hookOk ? Loc.T("win.hook.active") : Loc.T("win.hook.paused");
 
         bool fnOk = FnConnected;
         DriverDot.Fill = fnOk ? Verde : Cinza;
-        DriverText.Text = fnOk ? "fn ativo (F24)" : "fn não ativado";
+        DriverText.Text = fnOk ? Loc.T("tray.status.fnOn") : Loc.T("tray.status.fnOff");
     }
 
     /// <summary>True quando o descritor HID do teclado já entrega fn/Lock como F24/F23.</summary>
@@ -176,7 +176,7 @@ public partial class MainWindow : Window
 
     private void WarnConflict(KeyMap map) =>
         System.Windows.MessageBox.Show(
-            $"Já existe um mapeamento para {map.KeyLabel} ({map.FnLabel}).", "MacKeyMapper",
+            Loc.T("win.dlg.exists", map.KeyLabel, map.FnLabel), Loc.T("msg.hookFailed.title"),
             MessageBoxButton.OK, MessageBoxImage.Warning);
 
     // Edições feitas direto na tabela (Ativo, Nome, Argumento, Suprimir) também salvam.
@@ -201,7 +201,7 @@ public partial class MainWindow : Window
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         if (MapsGrid.SelectedItem is KeyMap map) _workingMaps.Remove(map);
-        else System.Windows.MessageBox.Show("Selecione um mapeamento na lista para remover.", "MacKeyMapper",
+        else System.Windows.MessageBox.Show(Loc.T("win.dlg.selectRemove"), Loc.T("msg.hookFailed.title"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -209,7 +209,7 @@ public partial class MainWindow : Window
     {
         if (MapsGrid.SelectedItem is not KeyMap map)
         {
-            System.Windows.MessageBox.Show("Selecione um mapeamento na lista para editar.", "MacKeyMapper",
+            System.Windows.MessageBox.Show(Loc.T("win.dlg.selectEdit"), Loc.T("msg.hookFailed.title"),
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -239,12 +239,12 @@ public partial class MainWindow : Window
     {
         bool comFn = FnConnected;
         string aviso = comFn
-            ? "O fn está ativo: F1–F12 viram brilho/mídia/volume e fn+F1–F12 continuam sendo F1–F12, como no Mac. Também mapeia o botão de bloqueio."
-            : "O fn ainda não está ativo, então o Windows não distingue fn+F1 de F1 — F1–F12 deixam de funcionar como teclas de função. Aplique o ajuste do descritor (tools\\hid-probe\\patch-fn-lock.ps1) primeiro.";
+            ? Loc.T("win.top.fnOn")
+            : Loc.T("win.top.fnOff");
 
         var resp = System.Windows.MessageBox.Show(
-            "Criar os mapeamentos da fileira superior do Mac (F1–F12: brilho, mídia, volume, busca)?\n\n" + aviso,
-            "MacKeyMapper — Fileira superior",
+            Loc.T("win.top.ask", aviso),
+            Loc.T("win.top.titleBox"),
             MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (resp != MessageBoxResult.Yes) return;
 
@@ -255,21 +255,21 @@ public partial class MainWindow : Window
 
         MapsGrid.Items.Refresh();
         PersistAndApply();
-        SetSaved($"Fileira superior aplicada ({mudou} mapeamentos) · salvo", Verde);
+        SetSaved(Loc.T("win.top.done", mudou), Verde);
     }
 
     private void Detect_Click(object sender, RoutedEventArgs e)
     {
         if (!_hook.IsRunning)
         {
-            System.Windows.MessageBox.Show("O remapeamento está pausado. Retome-o pela bandeja antes de detectar teclas.",
+            System.Windows.MessageBox.Show(Loc.T("win.paused.detect"),
                 "MacKeyMapper", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         _hook.KeyDetected -= Hook_KeyDetected;
         _hook.KeyDetected += Hook_KeyDetected;
         _hook.DetectNextKey = true;
-        SetSaved("Pressione a tecla desejada no teclado (ex.: globo/bloqueio)…", Ambar);
+        SetSaved(Loc.T("win.detect.wait"), Ambar);
     }
 
     private void Hook_KeyDetected(int vkCode)
@@ -278,13 +278,13 @@ public partial class MainWindow : Window
         {
             _hook.KeyDetected -= Hook_KeyDetected;
             string nome = SpecialKeys.IsSpecial(vkCode)
-                ? SpecialKeys.Describe(vkCode) + " (via driver)"
+                ? SpecialKeys.Describe(vkCode) + Loc.T("win.detect.special")
                 : $"0x{vkCode:X2} (decimal {vkCode})";
-            SetSaved($"Tecla detectada: {nome}", Verde);
+            SetSaved(Loc.T("win.detect.found", nome), Verde);
 
             var resp = System.Windows.MessageBox.Show(
-                $"Tecla detectada: {nome}.\n\nCriar um mapeamento para ela agora?",
-                "MacKeyMapper — Detecção de tecla", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                Loc.T("win.detect.ask", nome),
+                Loc.T("win.detect.titleBox"), MessageBoxButton.YesNo, MessageBoxImage.Question);
 
             if (resp == MessageBoxResult.Yes)
             {
@@ -314,7 +314,7 @@ public partial class MainWindow : Window
         _hook.AppleEditingShortcuts = on;   // vale na hora
         _options.AppleEditingShortcuts = on;
         PersistAndApply();
-        SetSaved(on ? "Atalhos estilo Mac ligados." : "Atalhos estilo Mac desligados.", Verde);
+        SetSaved(on ? Loc.T("win.mac.on") : Loc.T("win.mac.off"), Verde);
     }
 
     private void AppleFull_Changed(object sender, RoutedEventArgs e)
@@ -325,8 +325,8 @@ public partial class MainWindow : Window
         _options.AppleFullMode = on;
         PersistAndApply();
         SetSaved(on
-            ? "Modo Mac completo ligado (⌘L/⌘D/⌘R/⌘Tab/⌘Espaço)."
-            : "Modo Mac completo desligado.", Verde);
+            ? Loc.T("win.macFull.on")
+            : Loc.T("win.macFull.off"), Verde);
     }
 
     private void BatteryIcon_Changed(object sender, RoutedEventArgs e)
@@ -335,7 +335,7 @@ public partial class MainWindow : Window
         bool on = BatteryIconCheck.IsChecked == true;
         // O App é quem cria/destrói o ícone da bandeja e salva a preferência.
         (System.Windows.Application.Current as App)?.SetBatteryIconVisible(on);
-        SetSaved(on ? "Bateria na bandeja ligada." : "Bateria na bandeja desligada.", Verde);
+        SetSaved(on ? Loc.T("win.battery.on") : Loc.T("win.battery.off"), Verde);
     }
 
     private void Language_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -354,15 +354,15 @@ public partial class MainWindow : Window
         bool want = CableChargeOnlyCheck.IsChecked == true;
         if (System.Windows.Application.Current is not App app) return;
         CableChargeOnlyCheck.IsEnabled = false;
-        SetSaved("Aguardando a permissão de administrador…", Cinza);
+        SetSaved(Loc.T("win.cable.waitingAdmin"), Cinza);
         try
         {
             bool final = await app.SetCableChargeOnlyAsync(want);
             CableChargeOnlyCheck.IsChecked = final;
-            if (final != want) SetSaved("Nada mudou (permissão negada?).", Ambar);
+            if (final != want) SetSaved(Loc.T("win.cable.noChange"), Ambar);
             else SetSaved(final
-                ? "Cabo só carrega ligado. Se o cabo estiver conectado, reconecte-o."
-                : "Cabo só carrega desligado. Reconecte o cabo para usar o teclado pela USB.", Verde);
+                ? Loc.T("win.cable.on")
+                : Loc.T("win.cable.off"), Verde);
         }
         finally { CableChargeOnlyCheck.IsEnabled = true; }
     }

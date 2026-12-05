@@ -74,7 +74,7 @@ Check("fn+Backspace é suprimido (envia Delete no lugar)", delRemapper.HandleKey
 Check("rótulo F1 é 'F1'", SpecialKeys.Describe(0x70) == "F1");
 Check("rótulo F12 é 'F12'", SpecialKeys.Describe(0x7B) == "F12");
 Check("rótulo Backspace nomeado", SpecialKeys.Describe(NativeMethods.VK_BACK).StartsWith("Delete"));
-Check("rótulo Delete-frente nomeado", SpecialKeys.Describe(NativeMethods.VK_DELETE) == "Delete frente");
+Check("rótulo Delete-frente nomeado", SpecialKeys.Describe(NativeMethods.VK_DELETE) == Loc.T("key.deleteFwd"));
 
 // ---------- Default options trazem fn+Delete ----------
 var tmpCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mkm_defcheck_" + Guid.NewGuid().ToString("N") + ".json");

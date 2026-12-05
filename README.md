@@ -1,124 +1,168 @@
 # MacKeyMapper
 
-**Use your Apple Magic Keyboard (with Touch ID) on Windows the way you would on a Mac, for free.**
+**Your Apple Magic Keyboard (with Touch ID) working on Windows the way it does on a Mac.**
 
-MacKeyMapper is a small background app for Windows that makes the keys Windows does not understand
-on an Apple keyboard work as expected:
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#requirements)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Version](https://img.shields.io/badge/version-2.1.0-orange)](../../releases)
+[![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20Portugu%C3%AAs%20%C2%B7%20Espa%C3%B1ol-8A2BE2)](#languages)
 
-- **fn + F1…F12** keep sending F1…F12, and **F1…F12** alone control brightness, media and volume, like on a Mac
-- **fn + Delete** works as forward delete
-- **Globe / fn key** alone opens the Windows emoji panel (`Win + .`)
-- **Lock button** (the one that replaces Touch ID) locks the PC
-- Optional **Mac-style shortcuts**: `⌘C/⌘V/⌘X/⌘A/⌘Z/⌘S…`, `⌘Q` (close), `⌘←/→` (line start/end), `⌘⇧3/⌘⇧4` (screenshots), `⌥` word navigation
-- A **battery icon** in the system tray with the keyboard's charge level, and a bolt while the cable is charging it
-- **fn keeps working while charging**: the USB cable only charges and the keyboard stays on Bluetooth ("charge-only cable", on by default, can be turned off)
-- Everything can be mapped to other actions from the settings window
-
-It runs in the system tray and needs no subscription, no license key and no account.
+MacKeyMapper is a free, lightweight tray app that fixes the keys Windows does not understand on an
+Apple keyboard. No kernel driver, no Test Mode, no subscription, no account. It also works with
+**Secure Boot on**.
 
 > **Not affiliated with Apple.** "Apple" and "Magic Keyboard" are trademarks of Apple Inc.
+
+---
+
+## Why you'll like it
+
+| On your Apple keyboard | With MacKeyMapper |
+| --- | --- |
+| **F1 … F12** keys | Brightness, media, volume and search, like on a Mac |
+| **fn + F1 … F12** | Still send plain F1 … F12 (for IDEs, Postman, etc.) |
+| **fn + Delete** | Forward delete |
+| **Globe / fn** key alone | Opens the Windows emoji panel (`Win + .`) |
+| **Lock button** (Touch ID) | Locks the PC |
+| **⌘C / ⌘V / ⌘X / ⌘A / ⌘Z / ⌘S …** | Mac-style shortcuts (optional) |
+| **⌘L / ⌘D / ⌘R / ⌘Tab / ⌘Space** | Full Mac mode (optional) |
+| **⌘← / ⌘→**, **⌥ + arrows** | Line start/end and word navigation |
+| **⌘⇧3 / ⌘⇧4** | Screenshots |
+| **Battery** | Tray icon with the keyboard's charge, and a bolt while charging |
+| **fn while charging** | "Charge-only cable" mode: the USB cable charges, the keyboard stays on Bluetooth and fn keeps working |
+
+Everything can be remapped to other actions, apps, commands or keys from the settings window.
 
 ---
 
 ## Requirements
 
 - Windows 10 or Windows 11 (64-bit)
-- An Apple Magic Keyboard with Touch ID, connected by **Bluetooth** (tested on the 2024 model, product ID `0x0321`)
+- An Apple Magic Keyboard with Touch ID, connected over **Bluetooth** (tested on the 2024 model, product ID `0x0321`)
 - Administrator rights **once**, during installation
-
-Secure Boot can stay **on**. Test mode is **not** needed and no kernel driver is installed.
 
 ## Install
 
-1. Go to the [Releases](../../releases) page and download **`MacKeyMapper-Setup.zip`**.
+1. Open the [**Releases**](../../releases) page and download **`MacKeyMapper-Setup.zip`**.
 2. Extract the zip to any folder (right-click → **Extract All**).
 3. Double-click **`Setup.exe`** and accept the Windows administrator prompt (UAC) once.
-4. A small progress window shows each step. When it says "Pronto!", click **Concluir**.
-   MacKeyMapper opens and stays in the tray.
+4. A small progress window shows each step. When it says **"Done!"**, click **Close**.
+   MacKeyMapper opens and stays in the system tray.
 
 That's it. No terminal, no commands, no console windows.
 
-> **Windows SmartScreen:** because `Setup.exe` is not code-signed yet, Windows may show
-> "Windows protected your PC" the first time. Click **More info → Run anyway**. The source code of
-> `Setup.exe` is in [`setup/SetupLauncher.cs`](setup/SetupLauncher.cs); it only starts the installer
-> script in `installer/`.
+> **Windows SmartScreen:** `Setup.exe` is not code-signed yet, so Windows may show
+> *"Windows protected your PC"* the first time. Click **More info → Run anyway**. The launcher's
+> source is in [`setup/SetupLauncher.cs`](setup/SetupLauncher.cs); it only starts the PowerShell
+> installer in [`installer/`](installer/).
 
-If the keyboard does not respond to fn right after installing, restart the PC once.
+If fn does not respond right after installing, restart the PC once.
 
-## Adding a new keyboard or re-pairing
+## Quick start
 
-The fn fix is stored per paired keyboard. If you pair a new Magic Keyboard, or re-pair the same one,
-MacKeyMapper notices it and shows a notice in the tray. Click **"Ajustar fn do teclado Apple"**
-(*Fix fn on Apple keyboard*) in the tray menu and accept the Windows administrator prompt (UAC);
-the fix is applied in a few seconds.
+| Action | How |
+| --- | --- |
+| Open settings | Double-click the tray icon, or right-click → **Open settings…** |
+| Add a mapping | **+ Add** in the main window |
+| Detect a key you don't know | **Detect key…**, then press it |
+| Apply the Mac top row | **Mac top row** button (F1–F12 become brightness, media and volume) |
+| Pause remapping | Tray menu → **Pause remapping** |
+| Change language | Main window → **Language** (Automatic, Português, English, Español) |
+
+## Features
+
+- **Tray-first**: runs quietly in the system tray; start with Windows if you like.
+- **Visual mapping editor**: each mapping has a source key, an action, an argument, and a rule for fn
+  (*always*, *only without fn*, or *only with fn*).
+- **Built-in actions**: lock, sleep, brightness, task view, search, notifications, emoji, screenshot,
+  volume, media, keyboard shortcuts, launch an app, run a command, send a key.
+- **Battery in the tray**: percentage over Bluetooth, with a bolt while the cable is charging.
+- **Charge-only cable**: keeps fn working while the keyboard is charging over USB (toggle in the app or the tray).
+- **Built-in updates**: checks GitHub Releases once a day, verifies the SHA-256 of the download, and
+  installs with one click and one administrator prompt. Your settings are kept.
+- **Clean install and uninstall**: a windowless `Setup.exe` with a progress window; uninstall from
+  **Settings → Apps → Installed apps**.
+- **Multilingual**: English, Português and Español, following your Windows language automatically.
 
 ## Charging over the USB cable
 
-When you plug the USB-C cable in, the Magic Keyboard normally switches from Bluetooth to a separate
-USB connection, and on that connection Windows hides the fn key from every app. To keep fn working,
-MacKeyMapper turns on **"Cabo só carrega"** (*charge-only cable*) during installation: it uses a
-standard Windows device-installation policy so Apple keyboards are not installed as USB devices.
-The cable then only charges, the keyboard stays on Bluetooth, and the tray icon shows the charging bolt.
+When the USB-C cable is connected, a Magic Keyboard normally switches from Bluetooth to a USB connection,
+and Windows then hides the fn key from every app. MacKeyMapper enables **"Charge-only cable"** during
+installation. It uses a standard Windows device-installation policy so Apple keyboards are not installed
+as USB devices over the cable. The cable only charges, the keyboard stays on Bluetooth, and the tray
+shows the charging bolt.
 
-- If the cable was already plugged in when you turned it on, unplug it and plug it back in once.
+- If the cable was already connected when you turned the mode on, unplug it and plug it back in once.
 - Bluetooth must be on to type while charging.
-- To use the keyboard over the cable instead (without fn), turn off **"Cabo só carrega"** in the app
-  window or the tray menu (asks for administrator rights). Uninstalling also turns it off.
+- To use the keyboard over the cable instead (without fn), turn the mode off in the app window or the tray
+  menu. This asks for administrator rights. Uninstalling also turns it off.
 
 ## Updates
 
-MacKeyMapper checks this repository's [Releases](../../releases) when it starts and once a day.
-When a newer version is published, a tray notice appears; click it (or **"Atualizar para a versão…"**
-in the tray menu), confirm, and accept the administrator prompt. The app downloads the new
-`MacKeyMapper-Setup.zip` from GitHub, checks its SHA-256, installs it and restarts, keeping your settings.
-The check is an anonymous request to the public GitHub API; no personal data is sent. You can turn the
-notice off with **"Avisar sobre novas versões"** in the tray menu.
+MacKeyMapper checks this repository's [Releases](../../releases) on startup and then once a day. When a
+newer version exists, a tray notice appears. Click it (or **Update to version …** in the tray menu),
+confirm, and accept the administrator prompt. The app downloads `MacKeyMapper-Setup.zip` from GitHub,
+verifies its SHA-256, installs it and restarts. The check is an anonymous request to the public GitHub API
+and sends no personal data. You can turn the notices off with **Notify about new versions** in the tray menu.
 
 ## Uninstall
 
-Open **Settings → Apps → Installed apps**, find **MacKeyMapper** (publisher NerdWork) and click
-**Uninstall**. It also turns "Cabo só carrega" off. Restart the PC afterwards to restore the default
-fn behaviour.
+Open **Settings → Apps → Installed apps**, find **MacKeyMapper** (publisher NerdWork), and click
+**Uninstall**. The charge-only mode is turned off as well. Restart the PC afterwards to restore the
+default fn behaviour.
 
-## How it works (short version)
+## Languages
 
-Apple keyboards send the `fn` key and the lock button through a vendor-specific HID usage that Windows
-ignores. MacKeyMapper rewrites the cached Bluetooth HID report descriptor of your keyboard so those two
-keys are reported as standard **F24** (fn) and **F23** (lock). Windows then delivers them as ordinary keys,
-and a normal keyboard hook reads them. Because no kernel driver is involved, the app works with
-**Secure Boot on**, needs no test-signing and no code-signing certificate.
+The interface is available in **English**, **Português (Brasil)** and **Español**. MacKeyMapper uses your
+Windows display language automatically; you can force one in the main window under **Language**.
+Other languages fall back to English. Adding a language means adding one dictionary to
+[`MacKeyMapper.Core/Localization.cs`](MacKeyMapper.Core/Localization.cs).
 
-Related files:
+## How it works
 
-- `MacKeyMapper.Core/FnDescriptorPatch.cs` – detects whether the descriptor fix is applied
-- `MacKeyMapper.Core/AppleKeyboardWatcher.cs` – watches for new or re-paired Apple keyboards
-- `tools/hid-probe/patch-fn-lock.ps1` – applies (or restores) the descriptor fix
-- `MacKeyMapper.Core/CableChargeOnly.cs` and `installer/cable-charge-only.ps1` – the charge-only cable mode
-- `MacKeyMapper.Core/BatteryReader.cs` – battery level and charging state from the keyboard's Bluetooth battery report
-- `installer/` – installer and uninstaller
+Apple keyboards send fn and the lock button through a vendor-specific HID usage that Windows ignores.
+MacKeyMapper rewrites the cached Bluetooth HID report descriptor of your keyboard so those two keys are
+reported as standard **F24** (fn) and **F23** (lock). Windows then delivers them as ordinary keys, and a
+normal low-level keyboard hook reads them. No kernel driver is involved.
+
+Key files:
+
+- [`MacKeyMapper.Core/FnDescriptorPatch.cs`](MacKeyMapper.Core/FnDescriptorPatch.cs): detects whether the descriptor fix is applied
+- [`MacKeyMapper.Core/AppleKeyboardWatcher.cs`](MacKeyMapper.Core/AppleKeyboardWatcher.cs): watches for new or re-paired Apple keyboards
+- [`tools/hid-probe/patch-fn-lock.ps1`](tools/hid-probe/patch-fn-lock.ps1): applies or restores the descriptor fix
+- [`MacKeyMapper.Core/CableChargeOnly.cs`](MacKeyMapper.Core/CableChargeOnly.cs) and [`installer/cable-charge-only.ps1`](installer/cable-charge-only.ps1): charge-only cable mode
+- [`MacKeyMapper.Core/BatteryReader.cs`](MacKeyMapper.Core/BatteryReader.cs): battery level and charging state from the keyboard's HID power page
+- [`installer/`](installer/): installer and uninstaller scripts
 
 ## Limitations
 
-- The fn fix works over **Bluetooth**. With "Cabo só carrega" turned off, the keyboard uses the USB cable
-  and the fn key is not available there (typing and the ⌘ shortcuts still work).
+- The fn fix works over **Bluetooth**. With the charge-only mode turned off, the keyboard uses the USB cable
+  and fn is not available there (typing and ⌘ shortcuts still work).
 - Tested on one keyboard model (`0x0321`). Other Apple keyboards may need the patch offsets adjusted.
-- After re-pairing, or a Windows update that rebuilds Bluetooth pairings, use "Ajustar fn do teclado Apple"
-  from the tray menu once (one administrator prompt).
+- After re-pairing, or after a Windows update that rebuilds Bluetooth pairings, use
+  **Fix fn on Apple keyboard** in the tray menu once (one administrator prompt).
 
 ## Build from source
 
-Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
+Requirements: the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
 
 ```powershell
 dotnet build MacKeyMapper.sln -c Release
-dotnet run -c Release --project MacKeyMapper.SmokeTest   # unit-style checks
-.\build-release.ps1                                       # single-file exe in publish\win-x64
-.\build-package.ps1                                       # Setup.exe + release zip in dist\
+dotnet run -c Release --project MacKeyMapper.SmokeTest   # checks for parsing, updates and translations
+.\build-release.ps1                                       # single-file app in publish\win-x64
+.\build-package.ps1                                       # Setup.exe + MacKeyMapper-Setup.zip in dist\
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. Please keep the Windows-only scope and add any new user-visible
+text to all three language dictionaries.
 
 ## Credits
 
-Made by the **NerdWork** team. **Powered by NerdWork** (also shown in the app window and tray menu).
+Made with care by the **NerdWork** team.
+**Powered by NerdWork**
 
 ## License
 

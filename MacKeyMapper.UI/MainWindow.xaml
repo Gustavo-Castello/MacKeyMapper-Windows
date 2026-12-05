@@ -34,19 +34,19 @@
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Style="{StaticResource Chip}" ToolTip="Hook de teclado (pausar/retomar pela bandeja)">
+                <Border Style="{StaticResource Chip}" ToolTip="{local:Loc win.tip.hook}">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="HookDot" Width="8" Height="8" Fill="#9CA3AF" Margin="0,0,7,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="HookText" Text="Remapeamento" FontSize="12" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Chip}" ToolTip="fn do Magic Keyboard: ativo quando o descritor HID em cache entrega fn/Lock como F24/F23">
+                <Border Style="{StaticResource Chip}" ToolTip="{local:Loc win.tip.fn}">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="DriverDot" Width="8" Height="8" Fill="#9CA3AF" Margin="0,0,7,0" VerticalAlignment="Center"/>
                         <TextBlock x:Name="DriverText" Text="fn" FontSize="12" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Border>
-                <Border x:Name="BatteryChip" Style="{StaticResource Chip}" ToolTip="Carga do Magic Keyboard (porcentagem pelo Bluetooth; raio quando está carregando)">
+                <Border x:Name="BatteryChip" Style="{StaticResource Chip}" ToolTip="{local:Loc win.tip.battery}">
                     <StackPanel Orientation="Horizontal">
                         <!-- corpo da bateria -->
                         <Grid VerticalAlignment="Center" Margin="0,0,7,0">
@@ -93,7 +93,7 @@
                         <Button Content="{local:Loc win.btn.add}" Style="{StaticResource AccentButton}" Click="Add_Click" Margin="0,0,8,8"/>
                         <Button Content="{local:Loc win.btn.detect}" Click="Detect_Click" Margin="0,0,8,8"/>
                         <Button Content="{local:Loc win.btn.topRow}" Click="ApplyTopRow_Click" Margin="0,0,8,8"
-                                ToolTip="Cria F1–F12 com brilho, mídia e volume (fn+F1–F12 continuam F1–F12 com o driver)"/>
+                                ToolTip="{local:Loc win.tip.topRow}"/>
                         <Button Content="{local:Loc win.btn.edit}" Click="Edit_Click" Margin="0,0,8,8"/>
                         <Button Content="{local:Loc win.btn.remove}" Click="Remove_Click" Margin="0,0,0,8"/>
                     </WrapPanel>
@@ -143,7 +143,7 @@
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="AppleShortcutsCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
-                                  ToolTip="⌘ + C/V/X/A/Z/S/F/P/O/T/W/N, zoom, ⌘Q=fechar, ⌘←/→=início/fim da linha, ⌘⇧3/⌘⇧4=print, e ⌥+setas/Delete por palavra. Atalhos do Windows continuam valendo."
+                                  ToolTip="{local:Loc win.tip.macShortcuts}"
                                   Checked="AppleShortcuts_Changed" Unchecked="AppleShortcuts_Changed"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
@@ -160,7 +160,7 @@
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="AppleFullCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
-                                  ToolTip="Também liga ⌘L, ⌘D, ⌘R, ⌘Tab (=Alt+Tab) e ⌘Espaço (busca). Enquanto ligado, esses atalhos da tecla Windows deixam de valer com ⌘."
+                                  ToolTip="{local:Loc win.tip.macFull}"
                                   Checked="AppleFull_Changed" Unchecked="AppleFull_Changed"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
@@ -177,7 +177,7 @@
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="BatteryIconCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
-                                  ToolTip="Mostra um ícone extra na bandeja com a carga do teclado (porcentagem pelo Bluetooth; raio quando está carregando no cabo)."
+                                  ToolTip="{local:Loc win.tip.battery2}"
                                   Checked="BatteryIcon_Changed" Unchecked="BatteryIcon_Changed"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
@@ -194,7 +194,7 @@
                                        FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
                         </StackPanel>
                         <CheckBox x:Name="CableChargeOnlyCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
-                                  ToolTip="Com o cabo ligado, o teclado continua no Bluetooth e o cabo só carrega, então o fn segue funcionando. Desligado, o teclado passa a usar o cabo (sem fn). Pede administrador."
+                                  ToolTip="{local:Loc win.tip.cable}"
                                   Click="CableChargeOnly_Click"/>
                     </Grid>
                     <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>

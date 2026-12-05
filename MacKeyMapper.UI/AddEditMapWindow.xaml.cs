@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -43,7 +43,7 @@ public partial class AddEditMapWindow : Window
             lista.Add(new PresetItem
             {
                 Key = tecla.VirtualKey,
-                Name = $"{tecla.Name} — exige o driver",
+                Name = Loc.T("dlg.pre.driverOnly", tecla.Name),
                 Action = tecla.Action,
             });
         }
@@ -51,17 +51,17 @@ public partial class AddEditMapWindow : Window
         // Teclas especiais que o firmware expõe ao Windows.
         lista.AddRange(new[]
         {
-            new PresetItem { Key = NativeMethods.VK_POWER,             Name = "Power (0x5F) — só se o modelo enviar", Action = ActionType.LockWorkstation },
-            new PresetItem { Key = NativeMethods.VK_VOLUME_MUTE,       Name = "Mudo",                                      Action = ActionType.VolumeMute },
-            new PresetItem { Key = NativeMethods.VK_VOLUME_DOWN,       Name = "Volume -",                                  Action = ActionType.VolumeDown },
-            new PresetItem { Key = NativeMethods.VK_VOLUME_UP,         Name = "Volume +",                                  Action = ActionType.VolumeUp },
-            new PresetItem { Key = NativeMethods.VK_MEDIA_PLAY_PAUSE,  Name = "Play / Pause",                              Action = ActionType.MediaPlayPause },
-            new PresetItem { Key = NativeMethods.VK_MEDIA_NEXT_TRACK,  Name = "Próxima faixa",                             Action = ActionType.MediaNextTrack },
-            new PresetItem { Key = NativeMethods.VK_MEDIA_PREV_TRACK,  Name = "Faixa anterior",                            Action = ActionType.MediaPrevTrack },
-            new PresetItem { Key = NativeMethods.VK_MEDIA_STOP,        Name = "Parar mídia",                               Action = ActionType.MediaStop },
-            new PresetItem { Key = NativeMethods.VK_LAUNCH_MAIL,       Name = "E-mail / Mail",                             Action = ActionType.LaunchApp, Argument = "mailto:" },
-            new PresetItem { Key = NativeMethods.VK_LAUNCH_APP1,       Name = "Aplicativo 1",                              Action = ActionType.LaunchApp },
-            new PresetItem { Key = NativeMethods.VK_LAUNCH_APP2,       Name = "Aplicativo 2",                              Action = ActionType.LaunchApp },
+            new PresetItem { Key = NativeMethods.VK_POWER,             Name = Loc.T("dlg.pre.power"), Action = ActionType.LockWorkstation },
+            new PresetItem { Key = NativeMethods.VK_VOLUME_MUTE,       Name = Loc.T("top.mute"),                                      Action = ActionType.VolumeMute },
+            new PresetItem { Key = NativeMethods.VK_VOLUME_DOWN,       Name = Loc.T("top.volDown"),                                  Action = ActionType.VolumeDown },
+            new PresetItem { Key = NativeMethods.VK_VOLUME_UP,         Name = Loc.T("top.volUp"),                                  Action = ActionType.VolumeUp },
+            new PresetItem { Key = NativeMethods.VK_MEDIA_PLAY_PAUSE,  Name = Loc.T("top.playPause"),                              Action = ActionType.MediaPlayPause },
+            new PresetItem { Key = NativeMethods.VK_MEDIA_NEXT_TRACK,  Name = Loc.T("top.nextTrack"),                             Action = ActionType.MediaNextTrack },
+            new PresetItem { Key = NativeMethods.VK_MEDIA_PREV_TRACK,  Name = Loc.T("top.prevTrack"),                            Action = ActionType.MediaPrevTrack },
+            new PresetItem { Key = NativeMethods.VK_MEDIA_STOP,        Name = Loc.T("act.stop"),                               Action = ActionType.MediaStop },
+            new PresetItem { Key = NativeMethods.VK_LAUNCH_MAIL,       Name = Loc.T("dlg.pre.mail"),                             Action = ActionType.LaunchApp, Argument = "mailto:" },
+            new PresetItem { Key = NativeMethods.VK_LAUNCH_APP1,       Name = Loc.T("dlg.pre.app1"),                              Action = ActionType.LaunchApp },
+            new PresetItem { Key = NativeMethods.VK_LAUNCH_APP2,       Name = Loc.T("dlg.pre.app2"),                              Action = ActionType.LaunchApp },
         });
 
         return lista;
@@ -73,8 +73,8 @@ public partial class AddEditMapWindow : Window
 
     private static readonly List<FnOption> FnOptions = new()
     {
-        new(FnMode.Any, "Sempre (com ou sem fn)"),
-        new(FnMode.WithoutFn, "Só sem fn (ex.: F1 = brilho)"),
+        new(FnMode.Any, Loc.T("dlg.fnAny")),
+        new(FnMode.WithoutFn, Loc.T("dlg.fnWithout")),
         new(FnMode.WithFn, "Só com fn (ex.: fn+F1)"),
     };
 
@@ -110,7 +110,7 @@ public partial class AddEditMapWindow : Window
         else if (initialVirtualKey is int vk)
         {
             VkText.Text = $"0x{vk:X2}";
-            NameText.Text = $"Tecla 0x{vk:X2}";
+            NameText.Text = Loc.T("dlg.keyName", vk);
             // Tenta casar com um preset conhecido para sugerir ação.
             var match = _presets.FirstOrDefault(p => p.Key == vk);
             if (match != null)
@@ -160,11 +160,11 @@ public partial class AddEditMapWindow : Window
         ArgText.Visibility = precisa ? Visibility.Visible : Visibility.Collapsed;
         ArgLabel.Text = acao switch
         {
-            ActionType.LaunchApp => "Caminho do aplicativo ou arquivo:",
-            ActionType.RunCommand => "Comando (executado via cmd.exe):",
-            ActionType.SendKey => "Código virtual da tecla de destino (ex.: 7B = F12):",
-            ActionType.Shortcut => "Atalho (ex.: WIN+TAB, CTRL+SHIFT+ESC):",
-            _ => "Argumento:",
+            ActionType.LaunchApp => Loc.T("dlg.argPath"),
+            ActionType.RunCommand => Loc.T("dlg.argCmd"),
+            ActionType.SendKey => Loc.T("dlg.argKey"),
+            ActionType.Shortcut => Loc.T("dlg.argShortcut"),
+            _ => Loc.T("dlg.argOther"),
         };
 
         if (!precisa) ArgText.Clear();
@@ -188,14 +188,14 @@ public partial class AddEditMapWindow : Window
         int? vk = ParseVirtualKey(VkText.Text);
         if (vk is null || vk < 0 || (vk > 0xFF && !SpecialKeys.IsSpecial(vk.Value)))
         {
-            System.Windows.MessageBox.Show("Informe um código virtual válido (0x00 a 0xFF, ou 0x100 = fn sozinho, 0x101 = botão de bloqueio).", "MacKeyMapper",
+            System.Windows.MessageBox.Show(Loc.T("dlg.vkInvalid"), "MacKeyMapper",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(NameText.Text))
         {
-            System.Windows.MessageBox.Show("Informe um nome amigável para a tecla.", "MacKeyMapper",
+            System.Windows.MessageBox.Show(Loc.T("dlg.nameNeeded"), "MacKeyMapper",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -205,7 +205,7 @@ public partial class AddEditMapWindow : Window
 
         if (action == ActionType.Shortcut && !ShortcutParser.TryParse(argument, out _, out var erro))
         {
-            System.Windows.MessageBox.Show(erro ?? "Atalho inválido.", "MacKeyMapper",
+            System.Windows.MessageBox.Show(erro ?? Loc.T("dlg.shortcutInvalid"), "MacKeyMapper",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
