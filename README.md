@@ -31,11 +31,17 @@ Secure Boot can stay **on**. Test mode is **not** needed and no kernel driver is
 ## Install
 
 1. Go to the [Releases](../../releases) page and download **`MacKeyMapper-Setup.zip`**.
-2. Extract the zip to any folder (for example, your Desktop).
-3. Double-click **`Setup.cmd`** and accept the Windows administrator prompt (UAC) once.
-4. Wait for the "installation complete" message. MacKeyMapper opens and stays in the tray.
+2. Extract the zip to any folder (right-click → **Extract All**).
+3. Double-click **`Setup.exe`** and accept the Windows administrator prompt (UAC) once.
+4. A small progress window shows each step. When it says "Pronto!", click **Concluir**.
+   MacKeyMapper opens and stays in the tray.
 
-That's it. No terminal, no commands.
+That's it. No terminal, no commands, no console windows.
+
+> **Windows SmartScreen:** because `Setup.exe` is not code-signed yet, Windows may show
+> "Windows protected your PC" the first time. Click **More info → Run anyway**. The source code of
+> `Setup.exe` is in [`setup/SetupLauncher.cs`](setup/SetupLauncher.cs); it only starts the installer
+> script in `installer/`.
 
 If the keyboard does not respond to fn right after installing, restart the PC once.
 
@@ -70,8 +76,9 @@ notice off with **"Avisar sobre novas versões"** in the tray menu.
 
 ## Uninstall
 
-Double-click **`installer\Desinstalar-MacKeyMapper.cmd`** in the folder you extracted (it asks for administrator rights once).
-Restart the PC afterwards to restore the default fn behaviour.
+Open **Settings → Apps → Installed apps**, find **MacKeyMapper** (publisher NerdWork) and click
+**Uninstall**. It also turns "Cabo só carrega" off. Restart the PC afterwards to restore the default
+fn behaviour.
 
 ## How it works (short version)
 
@@ -106,6 +113,7 @@ Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download) on Windows.
 dotnet build MacKeyMapper.sln -c Release
 dotnet run -c Release --project MacKeyMapper.SmokeTest   # unit-style checks
 .\build-release.ps1                                       # single-file exe in publish\win-x64
+.\build-package.ps1                                       # Setup.exe + release zip in dist\
 ```
 
 ## Credits

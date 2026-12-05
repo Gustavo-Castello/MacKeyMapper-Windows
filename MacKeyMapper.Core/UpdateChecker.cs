@@ -137,6 +137,14 @@ public static class UpdateChecker
     {
         try
         {
+            // Pacotes 2.1+: Setup.exe na raiz (sem nenhuma janela de terminal).
+            string? root = Path.GetDirectoryName(Path.GetDirectoryName(installerPath));
+            string setup = root == null ? "" : Path.Combine(root, "Setup.exe");
+            if (File.Exists(setup))
+            {
+                Process.Start(new ProcessStartInfo(setup, "/update") { UseShellExecute = true, Verb = "runas" });
+                return true;
+            }
             Process.Start(new ProcessStartInfo("powershell.exe",
                 $"-NoProfile -ExecutionPolicy Bypass -File \"{installerPath}\" -SkipBuild -Update -Gui")
             {

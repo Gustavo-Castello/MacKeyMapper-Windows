@@ -27,7 +27,7 @@ param(
     [switch]$NoLaunch,
     [switch]$KeepUsb,
     [switch]$Update,
-    [switch]$Gui,         # janela de progresso em vez do console (Setup.cmd e atualizacao pelo app)
+    [switch]$Gui,         # janela de progresso em vez do console (Setup.exe e atualizacao pelo app)
     [string]$RenderPreview # (dev) salva um PNG da janela de progresso e sai, sem instalar nada
 )
 
@@ -184,7 +184,39 @@ Copy-Item (Join-Path $publish '*') $appDir -Recurse -Force
 Copy-Item $patchSrc  $toolsDir -Force
 if (Test-Path $verifySrc) { Copy-Item $verifySrc $toolsDir -Force }
 Copy-Item $cableSrc $toolsDir -Force
+# Desinstalador (Setup.exe /uninstall) fica na pasta do app, para "Aplicativos instalados".
+$setupSrc = Join-Path $repo 'Setup.exe'
+if (-not (Test-Path $setupSrc)) { $setupSrc = Join-Path $repo 'publish\Setup.exe' }
+if (Test-Path $setupSrc) { Copy-Item $setupSrc $installDir -Force }
+Copy-Item (Join-Path $repo 'installer\Uninstall-NoDriver.ps1') $toolsDir -Force
+# Arquivos baixados da internet trazem a "marca da web"; tira para o Windows não
+# bloquear/avisar a cada abertura do app instalado.
+Get-ChildItem $installDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 Ok "Instalado em $installDir"
+
+# Registra em Configurações > Aplicativos instalados (desinstalar por lá)
+try {
+    $ver = '0.0.0'
+    try { $ver = (Get-Item $exe).VersionInfo.ProductVersion -replace '\+.*$', '' } catch { }
+    $arp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MacKeyMapper'
+    New-Item $arp -Force | Out-Null
+    $vals = @{
+        DisplayName     = 'MacKeyMapper'
+        DisplayVersion  = $ver
+        Publisher       = 'NerdWork'
+        DisplayIcon     = "$exe,0"
+        InstallLocation = $installDir
+        URLInfoAbout    = 'https://github.com/Gustavo-Castello/MacKeyMapper-Windows'
+        HelpLink        = 'https://github.com/Gustavo-Castello/MacKeyMapper-Windows'
+        UninstallString = "`"$(Join-Path $installDir 'Setup.exe')`" /uninstall"
+        QuietUninstallString = "`"$(Join-Path $installDir 'Setup.exe')`" /uninstall /quiet"
+    }
+    foreach ($k in $vals.Keys) { New-ItemProperty $arp -Name $k -Value $vals[$k] -PropertyType String -Force | Out-Null }
+    New-ItemProperty $arp -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null
+    New-ItemProperty $arp -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
+    $kb = [int]((Get-ChildItem $installDir -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
+    New-ItemProperty $arp -Name EstimatedSize -Value $kb -PropertyType DWord -Force | Out-Null
+} catch { Warn "Nao consegui registrar em Aplicativos instalados: $_" }
 
 # --- 4. Remove restos do driver antigo (best-effort) ---------------------
 Step 'Conferindo versões antigas…'
