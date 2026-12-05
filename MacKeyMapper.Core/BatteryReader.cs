@@ -7,7 +7,8 @@ namespace MacKeyMapper.Core;
 /// <summary>Estado da bateria do Magic Keyboard.</summary>
 /// <param name="Present">Algum teclado Apple presente (Bluetooth ou USB).</param>
 /// <param name="Percent">Carga 0–100, ou null quando indisponível (ex.: só no cabo).</param>
-/// <param name="Charging">true quando o teclado está no cabo (enumeração USB presente).</param>
+/// <param name="Charging">true quando o teclado está no cabo: enumeração USB presente ou,
+/// pelo Bluetooth, os bits "Charging"/"energia externa" do relatório de bateria.</param>
 public readonly record struct BatteryStatus(bool Present, int? Percent, bool Charging)
 {
     public static readonly BatteryStatus None = new(false, null, false);
@@ -75,8 +76,9 @@ public static class BatteryReader
                         if (at.VendorID == AppleUsbVid) charging = true;       // no cabo => carregando
                         if (at.VendorID == AppleBluetoothVid && percent is null)
                         {
-                            int? p = TryReadPercent(h);
+                            var (p, plugged) = TryReadBattery(h);
                             if (p is not null) percent = p;
+                            if (plugged) charging = true;
                         }
                     }
                     finally { HidNative.CloseHandle(h); }
@@ -99,18 +101,24 @@ public static class BatteryReader
         return h;
     }
 
-    private static int? TryReadPercent(IntPtr h)
+    // Bits do mesmo relatório (page 0x85), observados no Magic Keyboard 0x0321 por Bluetooth:
+    // 0x44 Charging, 0x46 Fully Charged, 0x61 = cabo/energia externa conectada.
+    private const ushort UsageCharging = 0x44;
+    private const ushort UsageExternalPower = 0x61;
+
+    /// <summary>Lê a % e se o cabo está ligado (energia externa ou carregando).</summary>
+    private static (int? Percent, bool Plugged) TryReadBattery(IntPtr h)
     {
-        if (!HidNative.HidD_GetPreparsedData(h, out IntPtr pp)) return null;
+        if (!HidNative.HidD_GetPreparsedData(h, out IntPtr pp)) return (null, false);
         try
         {
             var caps = new HidNative.HIDP_CAPS { Reserved = new ushort[17] };
-            if (HidNative.HidP_GetCaps(pp, ref caps) != HidNative.HIDP_OK) return null;
-            if (caps.NumberInputValueCaps == 0 || caps.InputReportByteLength == 0) return null;
+            if (HidNative.HidP_GetCaps(pp, ref caps) != HidNative.HIDP_OK) return (null, false);
+            if (caps.NumberInputValueCaps == 0 || caps.InputReportByteLength == 0) return (null, false);
 
             var arr = new HidNative.HIDP_VALUE_CAPS[caps.NumberInputValueCaps];
             ushort len = caps.NumberInputValueCaps;
-            if (HidNative.HidP_GetValueCaps(HidNative.HidP_Input, arr, ref len, pp) != HidNative.HIDP_OK) return null;
+            if (HidNative.HidP_GetValueCaps(HidNative.HidP_Input, arr, ref len, pp) != HidNative.HIDP_OK) return (null, false);
 
             var seen = new HashSet<byte>();
             foreach (var c in arr)
@@ -120,17 +128,30 @@ public static class BatteryReader
                 buf[0] = c.ReportID;
                 if (!HidNative.HidD_GetInputReport(h, buf, buf.Length)) continue;
 
+                bool plugged = ReadPlugged(pp, buf);
                 if (HidNative.HidP_GetUsageValue(HidNative.HidP_Input, BatterySystemPage, 0, AbsoluteStateOfCharge,
                         out uint v, pp, buf, buf.Length) == HidNative.HIDP_OK)
-                    return Clamp(v);
+                    return (Clamp(v), plugged);
                 // fallback: a usage declarada no próprio cap
                 if (HidNative.HidP_GetUsageValue(HidNative.HidP_Input, c.UsagePage, 0, c.UsageMin,
                         out uint v2, pp, buf, buf.Length) == HidNative.HIDP_OK)
-                    return Clamp(v2);
+                    return (Clamp(v2), plugged);
+                if (plugged) return (null, true);
             }
-            return null;
+            return (null, false);
         }
         finally { HidNative.HidD_FreePreparsedData(pp); }
+    }
+
+    private static bool ReadPlugged(IntPtr pp, byte[] report)
+    {
+        var usages = new ushort[16];
+        uint n = (uint)usages.Length;
+        if (HidNative.HidP_GetUsages(HidNative.HidP_Input, BatterySystemPage, 0, usages, ref n, pp, report, report.Length) != HidNative.HIDP_OK)
+            return false;
+        for (int i = 0; i < n; i++)
+            if (usages[i] == UsageCharging || usages[i] == UsageExternalPower) return true;
+        return false;
     }
 
     private static int Clamp(uint v) => v > 100 ? 100 : (int)v;

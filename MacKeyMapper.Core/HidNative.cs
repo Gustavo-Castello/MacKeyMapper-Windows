@@ -66,4 +66,5 @@ internal static class HidNative
     [DllImport("hid.dll")] public static extern int HidP_GetValueCaps(int type, [Out] HIDP_VALUE_CAPS[] caps, ref ushort len, IntPtr pp);
     [DllImport("hid.dll")] public static extern bool HidD_GetInputReport(IntPtr h, byte[] buf, int len);
     [DllImport("hid.dll")] public static extern int HidP_GetUsageValue(int type, ushort page, ushort linkColl, ushort usage, out uint value, IntPtr pp, byte[] report, int reportLen);
+    [DllImport("hid.dll")] public static extern int HidP_GetUsages(int type, ushort page, ushort linkColl, [Out] ushort[] usages, ref uint usageLength, IntPtr pp, byte[] report, int reportLen);
 }

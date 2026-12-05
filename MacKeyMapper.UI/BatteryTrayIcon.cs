@@ -52,7 +52,7 @@ public sealed class BatteryTrayIcon : IDisposable
         };
         _icon.DoubleClick += (_, _) => OpenRequested?.Invoke();
 
-        _timer = new System.Windows.Forms.Timer { Interval = 60_000 };
+        _timer = new System.Windows.Forms.Timer { Interval = 10_000 }; // rápido o bastante p/ ver o cabo entrar/sair
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
 
@@ -91,7 +91,8 @@ public sealed class BatteryTrayIcon : IDisposable
     {
         if (!s.Present) return "Teclado não encontrado";
         if (s.Percent is int p)
-            return s.Charging ? $"Teclado: {p}% (carregando)" : $"Teclado: {p}%";
+            return !s.Charging ? $"Teclado: {p}%"
+                : p >= 100 ? $"Teclado: {p}% (no cabo, carga completa)" : $"Teclado: {p}% (carregando)";
         return s.Charging ? "Teclado: carregando" : "Teclado: carga indisponível";
     }
 

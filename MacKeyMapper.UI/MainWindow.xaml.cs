@@ -68,9 +68,9 @@ public partial class MainWindow : Window
 
         SetSaved("As alterações são salvas automaticamente.", Cinza);
 
-        // Bateria no cabeçalho: leitura inicial + atualização a cada 30s (fora da thread de UI).
+        // Bateria no cabeçalho: leitura inicial + atualização a cada 10s (fora da thread de UI).
         UpdateBattery();
-        var batTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        var batTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
         batTimer.Tick += (_, _) => UpdateBattery();
         batTimer.Start();
     }
@@ -106,7 +106,8 @@ public partial class MainWindow : Window
             BatteryFill.Width = Math.Max(2.0, BatTrackWidth * Math.Clamp(p, 0, 100) / 100.0);
             BatteryFill.Background = p <= 15 ? BatVermelho : p <= 35 ? BatAmbar : BatVerde;
             BatteryText.Text = $"{p}%";
-            BatteryChip.ToolTip = s.Charging ? $"Teclado: {p}% (carregando)" : $"Teclado: {p}%";
+            BatteryChip.ToolTip = !s.Charging ? $"Teclado: {p}%"
+                : p >= 100 ? $"Teclado: {p}% (no cabo, carga completa)" : $"Teclado: {p}% (carregando)";
         }
         else
         {
