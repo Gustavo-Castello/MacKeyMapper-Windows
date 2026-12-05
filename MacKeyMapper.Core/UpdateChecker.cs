@@ -138,7 +138,7 @@ public static class UpdateChecker
         try
         {
             Process.Start(new ProcessStartInfo("powershell.exe",
-                $"-NoProfile -ExecutionPolicy Bypass -File \"{installerPath}\" -SkipBuild -Update")
+                $"-NoProfile -ExecutionPolicy Bypass -File \"{installerPath}\" -SkipBuild -Update -Gui")
             {
                 UseShellExecute = true,
                 Verb = "runas",
