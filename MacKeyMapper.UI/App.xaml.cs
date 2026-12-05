@@ -30,6 +30,11 @@ public partial class App : System.Windows.Application
     private ToolStripMenuItem? _miPatch;
     private ToolStripMenuItem? _miCable;
     private bool _cableBusy;
+    private ToolStripMenuItem? _miUpdate;
+    private ToolStripMenuItem? _miAutoUpdate;
+    private System.Windows.Forms.Timer? _updateTimer;
+    private UpdateInfo? _pendingUpdate;
+    private bool _updating;
     private BatteryTrayIcon? _battery;
     private AppleKeyboardWatcher? _appleWatcher;
     private bool _autoPatching;
@@ -136,7 +141,19 @@ public partial class App : System.Windows.Application
 
         menu.Items.Add(new ToolStripSeparator());
 
-        var miNerd = new ToolStripMenuItem("Powered by NerdWork");
+        _miUpdate = new ToolStripMenuItem("Procurar atualizações");
+        _miUpdate.Click += (_, _) => _ = OnUpdateMenuClickAsync();
+        menu.Items.Add(_miUpdate);
+
+        _miAutoUpdate = new ToolStripMenuItem("Avisar sobre novas versões") { CheckOnClick = true, Checked = _options.CheckForUpdates };
+        _miAutoUpdate.Click += (_, _) =>
+        {
+            _options.CheckForUpdates = _miAutoUpdate.Checked;
+            try { _config.Save(_options); } catch { /* segue em memória */ }
+        };
+        menu.Items.Add(_miAutoUpdate);
+
+        var miNerd = new ToolStripMenuItem($"Powered by NerdWork · v{UpdateChecker.CurrentVersion}");
         miNerd.Click += (_, _) =>
         {
             try { Process.Start(new ProcessStartInfo { FileName = ProjectUrl, UseShellExecute = true }); }
@@ -206,6 +223,16 @@ public partial class App : System.Windows.Application
         _appleWatcher = new AppleKeyboardWatcher();
         _appleWatcher.UnpatchedKeyboardDetected += OnUnpatchedKeyboardDetected;
         _appleWatcher.Start();
+
+        // Atualizações: confere 20 s depois de abrir e depois 1x por dia (só avisa; instala com 1 clique).
+        _tray.BalloonTipClicked += (_, _) => { if (_pendingUpdate != null) _ = InstallUpdateAsync(_pendingUpdate); };
+        _updateTimer = new System.Windows.Forms.Timer { Interval = 20_000 };
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = 24 * 60 * 60 * 1000;
+            if (_options.CheckForUpdates) _ = CheckForUpdatesAsync(manual: false);
+        };
+        _updateTimer.Start();
 
         if (_options.StartMinimized && _hookStartError == null)
         {
@@ -375,6 +402,61 @@ public partial class App : System.Windows.Application
 
     public const string ProjectUrl = "https://github.com/Gustavo-Castello/MacKeyMapper-Windows";
 
+    // ---------- Atualização pelo GitHub Releases ----------
+
+    private async Task OnUpdateMenuClickAsync()
+    {
+        if (_pendingUpdate != null) await InstallUpdateAsync(_pendingUpdate);
+        else await CheckForUpdatesAsync(manual: true);
+    }
+
+    /// <summary>Consulta a última release. Automático: só avisa se houver novidade.</summary>
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        if (_updating) return;
+        var info = await UpdateChecker.CheckAsync();
+        if (info == null)
+        {
+            if (manual)
+                _tray.ShowBalloonTip(4000, "MacKeyMapper",
+                    $"Você já está na versão mais recente (v{UpdateChecker.CurrentVersion}).", ToolTipIcon.Info);
+            return;
+        }
+        _pendingUpdate = info;
+        if (_miUpdate != null) _miUpdate.Text = $"Atualizar para a versão {info.Version}…";
+        if (manual) await InstallUpdateAsync(info);
+        else
+            _tray.ShowBalloonTip(10000, "MacKeyMapper",
+                $"Versão {info.Version} disponível. Clique aqui para atualizar.", ToolTipIcon.Info);
+    }
+
+    /// <summary>Pergunta, baixa, confere e roda o instalador (UAC). O instalador reinicia o app.</summary>
+    private async Task InstallUpdateAsync(UpdateInfo info)
+    {
+        if (_updating) return;
+        var r = System.Windows.MessageBox.Show(
+            $"Instalar o MacKeyMapper {info.Version} agora?\n\n" +
+            "O app baixa a versão nova do GitHub, pede permissão de administrador uma vez e reinicia sozinho. " +
+            "Suas configurações são mantidas.\n\nVersão atual: " + UpdateChecker.CurrentVersion,
+            "Atualizar MacKeyMapper", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (r != MessageBoxResult.Yes) return;
+
+        _updating = true;
+        try
+        {
+            _tray.ShowBalloonTip(3000, "MacKeyMapper", $"Baixando a versão {info.Version}…", ToolTipIcon.Info);
+            string installer = await Task.Run(() => UpdateChecker.DownloadAsync(info));
+            if (!UpdateChecker.RunInstaller(installer))
+                _tray.ShowBalloonTip(5000, "MacKeyMapper", "Atualização cancelada.", ToolTipIcon.Warning);
+            // Se o UAC foi aceito, o instalador encerra este processo e abre a versão nova.
+        }
+        catch (Exception ex)
+        {
+            _tray.ShowBalloonTip(8000, "MacKeyMapper", "Não consegui atualizar: " + ex.Message, ToolTipIcon.Error);
+        }
+        finally { _updating = false; }
+    }
+
     /// <summary>
     /// Liga/desliga o "cabo só carrega" (pede UAC) e devolve o estado final.
     /// Usado pelo menu da bandeja e pela janela principal.
@@ -485,6 +567,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         try { _appleWatcher?.Dispose(); } catch { /* ignora */ }
+        try { _updateTimer?.Dispose(); } catch { /* ignora */ }
         try { _battery?.Dispose(); } catch { /* ignora */ }
         try { _tray.Visible = false; _tray.Dispose(); } catch { /* ignora */ }
         try { _hook.Dispose(); } catch { /* ignora */ }

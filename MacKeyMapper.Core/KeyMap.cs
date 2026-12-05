@@ -198,6 +198,10 @@ public class KeyMapperOptions
     [JsonProperty("showBatteryTrayIcon")]
     public bool ShowBatteryTrayIcon { get; set; } = true;
 
+    /// <summary>Procura versões novas no GitHub Releases (ao abrir e 1x por dia).</summary>
+    [JsonProperty("checkForUpdates")]
+    public bool CheckForUpdates { get; set; } = true;
+
     [JsonProperty("maps")]
     public List<KeyMap> Maps { get; set; } = new();
 }

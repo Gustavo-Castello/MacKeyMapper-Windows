@@ -20,11 +20,13 @@
     ... -SkipBuild        (usa a saida ja existente em publish\win-x64)
     ... -NoLaunch         (nao abre o app ao final)
     ... -KeepUsb          (nao liga o modo "cabo so carrega")
+    ... -Update           (atualizacao pelo app: mantem a escolha atual do "cabo so carrega")
 #>
 param(
     [switch]$SkipBuild,
     [switch]$NoLaunch,
-    [switch]$KeepUsb
+    [switch]$KeepUsb,
+    [switch]$Update
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,6 +39,7 @@ if (-not $isAdmin) {
     if ($SkipBuild) { $a += ' -SkipBuild' }
     if ($NoLaunch)  { $a += ' -NoLaunch' }
     if ($KeepUsb)   { $a += ' -KeepUsb' }
+    if ($Update)    { $a += ' -Update' }
     Start-Process powershell.exe -Verb RunAs -ArgumentList $a
     exit
 }
@@ -124,7 +127,7 @@ Step 'Registrando a auto-deteccao de teclados Apple'
 Ok 'Tarefa registrada'
 
 # --- 7. Cabo so carrega (fn tambem com o cabo ligado) --------------------
-if (-not $KeepUsb) {
+if (-not $KeepUsb -and -not $Update) {
     Step 'Ligando "cabo so carrega" (fn funciona enquanto carrega)'
     try {
         & (Join-Path $toolsDir 'cable-charge-only.ps1') -Enable -Quiet

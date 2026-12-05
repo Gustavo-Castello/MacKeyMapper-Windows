@@ -59,6 +59,15 @@ The cable then only charges, the keyboard stays on Bluetooth, and the tray icon 
 - To use the keyboard over the cable instead (without fn), turn off **"Cabo só carrega"** in the app
   window or the tray menu (asks for administrator rights). Uninstalling also turns it off.
 
+## Updates
+
+MacKeyMapper checks this repository's [Releases](../../releases) when it starts and once a day.
+When a newer version is published, a tray notice appears; click it (or **"Atualizar para a versão…"**
+in the tray menu), confirm, and accept the administrator prompt. The app downloads the new
+`MacKeyMapper-Setup.zip` from GitHub, checks its SHA-256, installs it and restarts, keeping your settings.
+The check is an anonymous request to the public GitHub API; no personal data is sent. You can turn the
+notice off with **"Avisar sobre novas versões"** in the tray menu.
+
 ## Uninstall
 
 Double-click **`installer\Desinstalar-MacKeyMapper.cmd`** in the folder you extracted (it asks for administrator rights once).

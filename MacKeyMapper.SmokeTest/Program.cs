@@ -154,6 +154,28 @@ Check("BatteryStatus.None é ausente e sem carga", !BatteryStatus.None.Present &
 var bs = new BatteryStatus(true, 87, true);
 Check("BatteryStatus guarda %, presença e carregando", bs.Present && bs.Percent == 87 && bs.Charging);
 
+// ---------- UpdateChecker: leitura da release do GitHub ----------
+Check("tag v2.1.0 vira 2.1.0", UpdateChecker.ParseTag("v2.1.0") == new Version(2, 1, 0));
+Check("tag 2.2 vira 2.2.0", UpdateChecker.ParseTag("2.2") == new Version(2, 2, 0));
+Check("tag inválida vira null", UpdateChecker.ParseTag("latest") == null);
+const string relJson = """
+{"tag_name":"v2.2.0","html_url":"https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/tag/v2.2.0",
+ "draft":false,"prerelease":false,
+ "assets":[{"name":"MacKeyMapper-Setup.zip","digest":"sha256:ABCDEF",
+   "browser_download_url":"https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/download/v2.2.0/MacKeyMapper-Setup.zip"}]}
+""";
+var upd = UpdateChecker.ParseLatest(relJson, new Version(2, 1, 0));
+Check("release mais nova é detectada", upd != null && upd.Version == new Version(2, 2, 0));
+Check("SHA-256 do GitHub é lido sem o prefixo", upd?.Sha256 == "ABCDEF");
+Check("mesma versão não oferece atualização", UpdateChecker.ParseLatest(relJson, new Version(2, 2, 0)) == null);
+Check("release sem o zip não oferece atualização",
+    UpdateChecker.ParseLatest(relJson.Replace("MacKeyMapper-Setup.zip\",\"digest", "outro.zip\",\"digest"), new Version(2, 1, 0)) == null);
+Check("pré-release é ignorada",
+    UpdateChecker.ParseLatest(relJson.Replace("\"prerelease\":false", "\"prerelease\":true"), new Version(2, 1, 0)) == null);
+Check("download fora do github.com é recusado",
+    UpdateChecker.ParseLatest(relJson.Replace("https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/download", "https://evil.example/x"), new Version(2, 1, 0)) == null);
+Check("aviso de atualização vem ligado por padrão", new KeyMapperOptions().CheckForUpdates);
+
 // ---------- SpecialKeyDetector: relatórios crus (capturados pela sonda) ----------
 static byte[] Hex(string h) => Convert.FromHexString(h);
 var t0 = new DateTime(2026, 12, 3, 18, 0, 0, DateTimeKind.Utc);
