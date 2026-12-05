@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MacKeyMapper.Core;
+
+// Smoke test sem framework externo: valida a lógica do core que não depende do hook/SO.
+// Retorna 0 se tudo passou, 1 caso contrário.
+
+int failures = 0;
+
+void Check(string name, bool condition)
+{
+    Console.WriteLine((condition ? "PASS" : "FAIL") + ": " + name);
+    if (!condition) failures++;
+}
+
+// ---------- KeyRemapper: supressão e filtragem ----------
+var maps = new List<KeyMap>
+{
+    new() { VirtualKey = 0x5F, Name = "power", Action = ActionType.None, SuppressOriginal = true,  Enabled = true },
+    new() { VirtualKey = 0xAD, Name = "mute",  Action = ActionType.None, SuppressOriginal = false, Enabled = true },
+    new() { VirtualKey = 0xB3, Name = "play",  Action = ActionType.None, SuppressOriginal = true,  Enabled = false },
+};
+
+var remapper = new KeyRemapper(maps);
+
+Check("tecla mapeada com suppress=true deve suprimir", remapper.HandleKeyDown(0x5F));
+Check("tecla mapeada com suppress=false não deve suprimir", !remapper.HandleKeyDown(0xAD));
+Check("tecla não mapeada não deve suprimir", !remapper.HandleKeyDown(0x41));
+Check("mapeamento desabilitado é ignorado", !remapper.HandleKeyDown(0xB3));
+
+// Recarga dinâmica
+remapper.Reload(new[]
+{
+    new KeyMap { VirtualKey = 0x41, Name = "A", Action = ActionType.None, SuppressOriginal = true, Enabled = true }
+});
+Check("após Reload, novo mapeamento funciona", remapper.HandleKeyDown(0x41));
+Check("após Reload, mapeamento antigo é removido", !remapper.HandleKeyDown(0x5F));
+
+// ---------- KeyRemapper: camada fn ----------
+var fnRemapper = new KeyRemapper(new[]
+{
+    new KeyMap { VirtualKey = 0x70, Name = "F1 brilho", Action = ActionType.None, Fn = FnMode.WithoutFn, Enabled = true },
+    new KeyMap { VirtualKey = 0x71, Name = "F2 sempre", Action = ActionType.None, Fn = FnMode.Any, Enabled = true },
+    new KeyMap { VirtualKey = 0x71, Name = "fn+F2", Action = ActionType.None, Fn = FnMode.WithFn, Enabled = true },
+    new KeyMap { VirtualKey = 0x72, Name = "F3 só com fn", Action = ActionType.None, Fn = FnMode.WithFn, Enabled = true },
+});
+bool consultouFn = false;
+Check("F1 sem fn usa o mapa 'sem fn'", fnRemapper.FindMap(0x70, () => false)?.Name == "F1 brilho");
+Check("fn+F1 não usa o mapa 'sem fn' (passa a tecla F1)", fnRemapper.FindMap(0x70, () => true) is null);
+Check("fn+F1 não é suprimido", !fnRemapper.HandleKeyDown(0x70, () => true));
+Check("F2 sem fn cai no mapa 'sempre'", fnRemapper.FindMap(0x71, () => false)?.Name == "F2 sempre");
+Check("fn+F2 prefere o mapa 'com fn'", fnRemapper.FindMap(0x71, () => true)?.Name == "fn+F2");
+Check("F3 sem fn não dispara mapa 'com fn'", fnRemapper.FindMap(0x72, () => false) is null);
+Check("sem driver (fnDown nulo), fn é tratado como solto", fnRemapper.FindMap(0x70, null)?.Name == "F1 brilho");
+Check("driver com erro é tratado como fn solto",
+    fnRemapper.FindMap(0x70, () => throw new InvalidOperationException())?.Name == "F1 brilho");
+fnRemapper.FindMap(0x41, () => { consultouFn = true; return false; });
+Check("tecla sem mapa dependente de fn não consulta o driver", !consultouFn);
+
+// ---------- fn + Delete = apagar para a frente ----------
+var delRemapper = new KeyRemapper(new[]
+{
+    new KeyMap { VirtualKey = NativeMethods.VK_BACK, Name = "fn+Delete",
+        Action = ActionType.SendKey, Argument = NativeMethods.VK_DELETE.ToString(),
+        Fn = FnMode.WithFn, SuppressOriginal = true, Enabled = true },
+});
+Check("Backspace sem fn passa normal", delRemapper.FindMap(NativeMethods.VK_BACK, () => false) is null);
+Check("fn+Backspace dispara apagar para frente", delRemapper.FindMap(NativeMethods.VK_BACK, () => true)?.Name == "fn+Delete");
+Check("fn+Backspace é suprimido (envia Delete no lugar)", delRemapper.HandleKeyDown(NativeMethods.VK_BACK, () => true));
+
+// ---------- Rótulos de tecla legíveis no grid ----------
+Check("rótulo F1 é 'F1'", SpecialKeys.Describe(0x70) == "F1");
+Check("rótulo F12 é 'F12'", SpecialKeys.Describe(0x7B) == "F12");
+Check("rótulo Backspace nomeado", SpecialKeys.Describe(NativeMethods.VK_BACK).StartsWith("Delete"));
+Check("rótulo Delete-frente nomeado", SpecialKeys.Describe(NativeMethods.VK_DELETE) == "Delete frente");
+
+// ---------- Default options trazem fn+Delete ----------
+var tmpCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mkm_defcheck_" + Guid.NewGuid().ToString("N") + ".json");
+var defOpts = new AppConfig(tmpCfg).Load();
+Check("opções padrão incluem fn+Delete (Backspace, com fn, SendKey)",
+    defOpts.Maps.Exists(m => m.VirtualKey == NativeMethods.VK_BACK && m.Fn == FnMode.WithFn
+        && m.Action == ActionType.SendKey && m.Argument == NativeMethods.VK_DELETE.ToString()));
+Check("opções padrão incluem fn/globo sozinho = emoji",
+    defOpts.Maps.Exists(m => m.VirtualKey == SpecialKeys.FnTap && m.Action == ActionType.Emoji));
+try { System.IO.File.Delete(tmpCfg); } catch { }
+
+// MacLayout com driver também traz emoji no fn/globo.
+var layoutMaps = new System.Collections.Generic.List<KeyMap>();
+MacLayout.EnsureTopRow(layoutMaps, withFnKeys: true);
+Check("MacLayout (com driver) inclui fn/globo = emoji",
+    layoutMaps.Exists(m => m.VirtualKey == SpecialKeys.FnTap && m.Action == ActionType.Emoji));
+
+// ---------- Atalhos de edição estilo Mac ----------
+Check("C/V/X/A/Z são teclas de edição (viram Ctrl+tecla)",
+    KeyboardHook.IsAppleEditKey(0x43) && KeyboardHook.IsAppleEditKey(0x56) &&
+    KeyboardHook.IsAppleEditKey(0x58) && KeyboardHook.IsAppleEditKey(0x41) &&
+    KeyboardHook.IsAppleEditKey(0x5A));
+Check("D/L/F não são teclas de edição (continuam como ⊞+tecla)",
+    !KeyboardHook.IsAppleEditKey(0x44) && !KeyboardHook.IsAppleEditKey(0x4C) && !KeyboardHook.IsAppleEditKey(0x46));
+var appleOpts = new KeyMapperOptions();
+Check("atalhos de edição estilo Mac vêm desligados por padrão", !appleOpts.AppleEditingShortcuts);
+appleOpts.AppleEditingShortcuts = true;
+var appleCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mkm_apple_" + Guid.NewGuid().ToString("N") + ".json");
+var appleIo = new AppConfig(appleCfg);
+appleIo.Save(appleOpts);
+Check("AppleEditingShortcuts sobrevive ao round-trip", appleIo.Load().AppleEditingShortcuts);
+try { System.IO.File.Delete(appleCfg); } catch { }
+Check("KeyboardHook começa com atalhos de edição desligados",
+    !(new KeyboardHook(new KeyRemapper(System.Array.Empty<KeyMap>())).AppleEditingShortcuts));
+
+// ---------- Resolução dos atalhos ⌘ (grupo base / modo completo) ----------
+static KeyboardHook.MacResolve R(int vk, bool shift, bool b, bool f) => KeyboardHook.ResolveCmdShortcut(vk, shift, b, f);
+KeyboardHook.MacResolve Combo(int m, int k) => new(KeyboardHook.MacAction.Combo, m, k);
+const int CTRL = 0x11, ALT = 0x12, WIN = 0x5B;
+// base ligado, completo desligado
+Check("⌘C -> Ctrl+C", R(0x43, false, true, false) == Combo(CTRL, 0x43));
+Check("⌘S -> Ctrl+S", R(0x53, false, true, false) == Combo(CTRL, 0x53));
+Check("⌘Q -> Alt+F4", R(0x51, false, true, false) == Combo(ALT, 0x73));
+Check("⌘0 -> Ctrl+0 (zoom)", R(0x30, false, true, false) == Combo(CTRL, 0x30));
+Check("⌘← -> Home", R(0x25, false, true, false) == Combo(0, 0x24));
+Check("⌘→ -> End", R(0x27, false, true, false) == Combo(0, 0x23));
+Check("⌘↑ -> Ctrl+Home", R(0x26, false, true, false) == Combo(CTRL, 0x24));
+Check("⌘Delete -> apagar até início da linha", R(0x08, false, true, false).Action == KeyboardHook.MacAction.DeleteToLineStart);
+Check("⌘⇧3 -> PrintScreen", R(0x33, true, true, false).Action == KeyboardHook.MacAction.PrintScreen);
+Check("⌘⇧4 -> ⊞+S (recorte)", R(0x34, true, true, false) == Combo(WIN, 0x53));
+Check("⌘4 sem shift -> tecla Windows (default)", R(0x34, false, true, false).Action == KeyboardHook.MacAction.WinKey);
+Check("⌘L sem modo completo -> tecla Windows", R(0x4C, false, true, false).Action == KeyboardHook.MacAction.WinKey);
+// modo completo ligado
+Check("⌘L (completo) -> Ctrl+L", R(0x4C, false, true, true) == Combo(CTRL, 0x4C));
+Check("⌘Tab (completo) -> Alt+Tab", R(0x09, false, true, true) == Combo(ALT, 0x09));
+Check("⌘Espaço (completo) -> ⊞+S busca", R(0x20, false, true, true) == Combo(WIN, 0x53));
+// tudo desligado
+Check("sem modos, ⌘C -> tecla Windows", R(0x43, false, false, false).Action == KeyboardHook.MacAction.WinKey);
+
+var fullOpts = new KeyMapperOptions();
+Check("modo Mac completo vem desligado por padrão", !fullOpts.AppleFullMode);
+fullOpts.AppleFullMode = true;
+var fullCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mkm_full_" + Guid.NewGuid().ToString("N") + ".json");
+var fullIo = new AppConfig(fullCfg); fullIo.Save(fullOpts);
+Check("AppleFullMode sobrevive ao round-trip", fullIo.Load().AppleFullMode);
+try { System.IO.File.Delete(fullCfg); } catch { }
+
+Check("ícone de bateria vem ligado por padrão", new KeyMapperOptions().ShowBatteryTrayIcon);
+var batOpts = new KeyMapperOptions { ShowBatteryTrayIcon = false };
+var batCfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "mkm_bat_" + Guid.NewGuid().ToString("N") + ".json");
+var batIo = new AppConfig(batCfg); batIo.Save(batOpts);
+Check("ShowBatteryTrayIcon sobrevive ao round-trip", !batIo.Load().ShowBatteryTrayIcon);
+try { System.IO.File.Delete(batCfg); } catch { }
+
+// BatteryStatus: semântica dos campos
+Check("BatteryStatus.None é ausente e sem carga", !BatteryStatus.None.Present && BatteryStatus.None.Percent is null && !BatteryStatus.None.Charging);
+var bs = new BatteryStatus(true, 87, true);
+Check("BatteryStatus guarda %, presença e carregando", bs.Present && bs.Percent == 87 && bs.Charging);
+
+// ---------- SpecialKeyDetector: relatórios crus (capturados pela sonda) ----------
+static byte[] Hex(string h) => Convert.FromHexString(h);
+var t0 = new DateTime(2026, 12, 3, 18, 0, 0, DateTimeKind.Utc);
+var det = new SpecialKeyDetector();
+var disparos = new List<int>();
+void Feed(string hex, int ms) => disparos.AddRange(det.Process(Hex(hex), t0.AddMilliseconds(ms)));
+
+// fn sozinho (sonda: 01..02 -> 01..00)
+Feed("01000000000000000002", 0);
+Feed("01000000000000000000", 95);
+Check("fn tocado sozinho dispara FnTap", disparos.SequenceEqual(new[] { SpecialKeys.FnTap }));
+
+// fn+F1 (sonda): não é toque de fn
+disparos.Clear();
+Feed("01000000000000000002", 1000);
+Feed("0100003A000000000002", 1380);
+Feed("01000000000000000002", 1570);
+Feed("01000000000000000000", 1700);
+Check("fn+F1 não dispara FnTap", disparos.Count == 0);
+
+// fn segurado por muito tempo não é toque
+Feed("01000000000000000002", 3000);
+Feed("01000000000000000000", 4000);
+Check("fn segurado 1 s não dispara FnTap", disparos.Count == 0);
+
+// botão de bloqueio (sonda: byte 9 = 0x04), uma vez por toque
+Feed("01000000000000000004", 5000);
+Feed("01000000000000000004", 5010);
+Feed("01000000000000000000", 5100);
+Feed("01000000000000000004", 5400);
+Feed("01000000000000000000", 5500);
+Check("botão de bloqueio dispara uma vez por toque",
+    disparos.SequenceEqual(new[] { SpecialKeys.LockButton, SpecialKeys.LockButton }));
+
+disparos.Clear();
+Feed("0200FF", 6000);
+Feed("01000004000000000000", 6100);
+Check("relatórios de outra coleção ou tecla A não disparam nada", disparos.Count == 0);
+
+// ---------- FnKeyTracker: fn/Lock entregues como F24/F23 (sem driver) ----------
+var ft = new FnKeyTracker();
+var ftOut = new List<int?>();
+var u0 = new DateTime(2026, 12, 4, 15, 0, 0, DateTimeKind.Utc);
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, true, u0));
+Check("F24 down liga o estado do fn", ft.IsFnDown);
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, true, u0.AddMilliseconds(30))); // auto-repeat
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, false, u0.AddMilliseconds(90)));
+Check("fn tocado sozinho (F24) dispara FnTap", ftOut.Contains(SpecialKeys.FnTap));
+Check("F24 up desliga o estado do fn", !ft.IsFnDown);
+
+ft.Reset(); ftOut.Clear();
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, true, u0.AddSeconds(1)));
+ftOut.Add(ft.Process(0x70, true, u0.AddSeconds(1.2)));   // fn+F1
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, false, u0.AddSeconds(1.3)));
+Check("fn+F1 (outra tecla durante o fn) não dispara FnTap", ftOut.All(o => o is null));
+
+ft.Reset(); ftOut.Clear();
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, true, u0.AddSeconds(2)));
+ftOut.Add(ft.Process(FnKeyTracker.VkF24, false, u0.AddSeconds(3.5)));
+Check("fn segurado 1,5 s não dispara FnTap", ftOut.All(o => o is null));
+
+ft.Reset(); ftOut.Clear();
+ftOut.Add(ft.Process(FnKeyTracker.VkF23, true, u0.AddSeconds(4)));
+ftOut.Add(ft.Process(FnKeyTracker.VkF23, true, u0.AddSeconds(4.05)));
+ftOut.Add(ft.Process(FnKeyTracker.VkF23, false, u0.AddSeconds(4.1)));
+Check("F23 (Lock) dispara uma vez por toque",
+    ftOut.Count(o => o == SpecialKeys.LockButton) == 1);
+
+ft.Reset();
+Check("Reset esquece o fn pressionado", !ft.IsFnDown);
+
+// ---------- ShortcutParser: interpretação de atalhos ----------
+Check("WIN+TAB é aceito", ShortcutParser.TryParse("WIN+TAB", out var atalhoWinTab, out _));
+Check("WIN+TAB resulta em WIN + TAB", atalhoWinTab.Count == 2 &&
+    atalhoWinTab[0] == NativeMethods.VK_LWIN && atalhoWinTab[1] == 0x09);
+Check("CTRL+SHIFT+ESC é aceito", ShortcutParser.TryParse("ctrl+shift+esc", out var atalhoEsc, out _) && atalhoEsc.Count == 3);
+Check("WIN+. é aceito", ShortcutParser.TryParse("WIN+.", out _, out _));
+Check("atalho com modificador fora de ordem é rejeitado", !ShortcutParser.TryParse("TAB+WIN", out _, out _));
+Check("atalho vazio é rejeitado", !ShortcutParser.TryParse("", out _, out _));
+Check("tecla desconhecida é rejeitada", !ShortcutParser.TryParse("WIN+FOO", out _, out _));
+Check("tecla repetida é rejeitada", !ShortcutParser.TryParse("WIN+WIN", out _, out _));
+
+// ---------- Catálogo de ações ----------
+Check("catálogo cobre todas as ações", Enum.GetValues<ActionType>().All(t => ActionCatalog.All.Any(a => a.Type == t)));
+Check("catálogo tem 12 teclas na fileira superior", ActionCatalog.TopRow.Count == 12);
+Check("fileira superior começa em F1 e termina em F12",
+    ActionCatalog.TopRow[0].VirtualKey == NativeMethods.VK_F1 &&
+    ActionCatalog.TopRow[11].VirtualKey == NativeMethods.VK_F12);
+Check("ActionFactory devolve ação para todos os tipos",
+    Enum.GetValues<ActionType>().All(t => ActionFactory.Get(t) is not null));
+
+// ---------- Volume/mídia: teclas multimídia, não broadcast ----------
+Check("Volume + envia VK_VOLUME_UP",
+    ActionFactory.Get(ActionType.VolumeUp) is MediaAction { VirtualKey: NativeMethods.VK_VOLUME_UP });
+Check("Volume - envia VK_VOLUME_DOWN",
+    ActionFactory.Get(ActionType.VolumeDown) is MediaAction { VirtualKey: NativeMethods.VK_VOLUME_DOWN });
+Check("Mudo envia VK_VOLUME_MUTE",
+    ActionFactory.Get(ActionType.VolumeMute) is MediaAction { VirtualKey: NativeMethods.VK_VOLUME_MUTE });
+Check("Play/pause envia VK_MEDIA_PLAY_PAUSE",
+    ActionFactory.Get(ActionType.MediaPlayPause) is MediaAction { VirtualKey: NativeMethods.VK_MEDIA_PLAY_PAUSE });
+Check("tecla injetada pelo app leva a marca que o hook ignora",
+    NativeMethods.CreateKeyInput(0xAF, keyUp: false, extended: true).u.ki.dwExtraInfo == NativeMethods.InjectedMarker);
+
+// ---------- Layout nativo de INPUT (SendInput) ----------
+int tamanhoInput = System.Runtime.InteropServices.Marshal.SizeOf(typeof(NativeMethods.INPUT));
+int esperadoInput = IntPtr.Size == 8 ? 40 : 28;
+Check($"INPUT tem o tamanho nativo esperado ({esperadoInput} bytes)", tamanhoInput == esperadoInput);
+
+// ---------- AppConfig: round-trip ----------
+string tmp = Path.Combine(Path.GetTempPath(), "mkm_test_" + Guid.NewGuid().ToString("N") + ".json");
+try
+{
+    var config = new AppConfig(tmp);
+    var options = new KeyMapperOptions
+    {
+        StartMinimized = false,
+        StartWithWindows = true,
+        LogKeyEvents = true,
+        Maps = new List<KeyMap>
+        {
+            new()
+            {
+                VirtualKey = 0x5F,
+                Name = "Bloquear",
+                Action = ActionType.LockWorkstation,
+                Argument = null,
+                SuppressOriginal = true,
+                Enabled = true
+            },
+            new()
+            {
+                VirtualKey = SpecialKeys.LockButton,
+                Name = "Botão de bloqueio",
+                Action = ActionType.LockWorkstation,
+                Fn = FnMode.WithoutFn,
+            }
+        }
+    };
+
+    config.Save(options);
+    Check("arquivo de configuração foi criado", File.Exists(tmp));
+
+    var loaded = config.Load();
+    Check("round-trip preserva quantidade de mapas", loaded.Maps.Count == 2);
+    Check("round-trip preserva virtualKey", loaded.Maps.Count == 2 && loaded.Maps[0].VirtualKey == 0x5F);
+    Check("round-trip preserva action", loaded.Maps.Count == 2 && loaded.Maps[0].Action == ActionType.LockWorkstation);
+    Check("round-trip preserva fn (padrão = sempre)", loaded.Maps.Count == 2 && loaded.Maps[0].Fn == FnMode.Any);
+    Check("round-trip preserva fn e tecla especial", loaded.Maps.Count == 2 &&
+        loaded.Maps[1].Fn == FnMode.WithoutFn && loaded.Maps[1].VirtualKey == SpecialKeys.LockButton);
+    Check("config antiga sem campo fn carrega como 'sempre'",
+        Newtonsoft.Json.JsonConvert.DeserializeObject<KeyMap>("{\"virtualKey\":112,\"action\":\"VolumeUp\"}")?.Fn == FnMode.Any);
+    Check("round-trip preserva StartMinimized", loaded.StartMinimized == false);
+    Check("round-trip preserva StartWithWindows", loaded.StartWithWindows == true);
+}
+finally
+{
+    try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignora */ }
+}
+
+Console.WriteLine();
+Console.WriteLine(failures == 0 ? "TODOS OS TESTES PASSARAM." : $"{failures} TESTE(S) FALHARAM.");
+return failures == 0 ? 0 : 1;

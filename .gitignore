@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+dist/
+.vs/
+.idea/
+*.user
+*.suo
+appsettings.json
+Thumbs.db
+.DS_Store

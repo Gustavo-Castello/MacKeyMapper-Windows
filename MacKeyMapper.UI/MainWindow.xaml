@@ -1,0 +1,218 @@
+<Window x:Class="MacKeyMapper.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MacKeyMapper.UI"
+        Title="MacKeyMapper"
+        Height="700" Width="1040" MinHeight="520" MinWidth="900"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanResize"
+        Background="{StaticResource WindowBg}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Icon="Assets/MacKeyMapper.ico"
+        Closing="Window_Closing">
+    <Grid Margin="24,20,24,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Cabeçalho -->
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <Image Source="Assets/MacKeyMapper.png" Width="46" Height="46" Margin="0,0,14,0"
+                   RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="MacKeyMapper" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                <TextBlock Text="Seu Apple Magic Keyboard funcionando como no Mac."
+                           FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Style="{StaticResource Chip}" ToolTip="Hook de teclado (pausar/retomar pela bandeja)">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="HookDot" Width="8" Height="8" Fill="#9CA3AF" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="HookText" Text="Remapeamento" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Chip}" ToolTip="fn do Magic Keyboard: ativo quando o descritor HID em cache entrega fn/Lock como F24/F23">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="DriverDot" Width="8" Height="8" Fill="#9CA3AF" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="DriverText" Text="fn" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="BatteryChip" Style="{StaticResource Chip}" ToolTip="Carga do Magic Keyboard (porcentagem pelo Bluetooth; raio quando está carregando)">
+                    <StackPanel Orientation="Horizontal">
+                        <!-- corpo da bateria -->
+                        <Grid VerticalAlignment="Center" Margin="0,0,7,0">
+                            <Border Width="26" Height="14" CornerRadius="3" BorderThickness="1.4"
+                                    BorderBrush="{StaticResource TextSecondary}">
+                                <Border x:Name="BatteryFill" Width="21" Height="9" HorizontalAlignment="Left"
+                                        Margin="1,0,0,0" CornerRadius="1" Background="{StaticResource Accent}"/>
+                            </Border>
+                            <Border Width="2.5" Height="6" CornerRadius="0,1,1,0" Margin="27,0,0,0"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Background="{StaticResource TextSecondary}"/>
+                            <TextBlock x:Name="BatteryBolt" Text="⚡" FontSize="9" Foreground="#D97706"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                        </Grid>
+                        <TextBlock x:Name="BatteryText" Text="—" FontSize="12" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Corpo: duas colunas -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Mapeamentos -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,16,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock Text="Mapeamentos" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock Text="O que cada tecla faz. Duplo-clique numa linha para editar."
+                                   FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                    </StackPanel>
+
+                    <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                        <Button Content="+ Adicionar" Style="{StaticResource AccentButton}" Click="Add_Click" Margin="0,0,8,8"/>
+                        <Button Content="Detectar tecla…" Click="Detect_Click" Margin="0,0,8,8"/>
+                        <Button Content="Fileira superior do Mac" Click="ApplyTopRow_Click" Margin="0,0,8,8"
+                                ToolTip="Cria F1–F12 com brilho, mídia e volume (fn+F1–F12 continuam F1–F12 com o driver)"/>
+                        <Button Content="Editar" Click="Edit_Click" Margin="0,0,8,8"/>
+                        <Button Content="Remover" Click="Remove_Click" Margin="0,0,0,8"/>
+                    </WrapPanel>
+
+                    <DataGrid x:Name="MapsGrid" Grid.Row="2" AutoGenerateColumns="False" CanUserAddRows="False"
+                              CanUserDeleteRows="False" CanUserResizeRows="False" IsReadOnly="False"
+                              MouseDoubleClick="MapsGrid_MouseDoubleClick"
+                              CellEditEnding="MapsGrid_CellEditEnding">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="Ativo" Binding="{Binding Enabled}" Width="50"/>
+                            <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="1.2*"/>
+                            <DataGridTextColumn Header="Tecla" Binding="{Binding KeyLabel, Mode=OneWay}" IsReadOnly="True" Width="116"/>
+                            <DataGridTextColumn Header="fn" Binding="{Binding FnLabel, Mode=OneWay}" IsReadOnly="True" Width="64"/>
+                            <DataGridTemplateColumn Header="Ação" Width="1.1*" SortMemberPath="ActionLabel">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource AccentSoft}" CornerRadius="5"
+                                                Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ActionLabel}" Foreground="{StaticResource Accent}"
+                                                       FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Argumento" Binding="{Binding Argument}" Width="0.9*"/>
+                            <DataGridCheckBoxColumn Header="Suprimir" Binding="{Binding SuppressOriginal}" Width="66"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+
+            <!-- Ajustes rápidos -->
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="AJUSTES RÁPIDOS" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6"/>
+
+                    <!-- Atalhos estilo Mac -->
+                    <Grid Margin="0,10,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Atalhos estilo Mac" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="⌘C/⌘V, salvar, zoom, prints ⌘⇧3/⌘⇧4…" TextWrapping="Wrap"
+                                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="AppleShortcutsCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                  ToolTip="⌘ + C/V/X/A/Z/S/F/P/O/T/W/N, zoom, ⌘Q=fechar, ⌘←/→=início/fim da linha, ⌘⇧3/⌘⇧4=print, e ⌥+setas/Delete por palavra. Atalhos do Windows continuam valendo."
+                                  Checked="AppleShortcuts_Changed" Unchecked="AppleShortcuts_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
+
+                    <!-- Modo Mac completo -->
+                    <Grid Margin="0,10,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Modo Mac completo" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="⌘L, ⌘D, ⌘R, ⌘Tab, ⌘Espaço" TextWrapping="Wrap"
+                                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="AppleFullCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                  ToolTip="Também liga ⌘L, ⌘D, ⌘R, ⌘Tab (=Alt+Tab) e ⌘Espaço (busca). Enquanto ligado, esses atalhos da tecla Windows deixam de valer com ⌘."
+                                  Checked="AppleFull_Changed" Unchecked="AppleFull_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
+
+                    <!-- Bateria na bandeja -->
+                    <Grid Margin="0,10,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Bateria na bandeja" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="Ícone com a carga do teclado" TextWrapping="Wrap"
+                                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="BatteryIconCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                  ToolTip="Mostra um ícone extra na bandeja com a carga do teclado (porcentagem pelo Bluetooth; raio quando está carregando no cabo)."
+                                  Checked="BatteryIcon_Changed" Unchecked="BatteryIcon_Changed"/>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource CardBorder}" Opacity="0.6"/>
+
+                    <!-- Iniciar com o Windows -->
+                    <Grid Margin="0,10,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                            <TextBlock Text="Iniciar com o Windows" FontSize="13.5" Foreground="{StaticResource TextPrimary}"/>
+                            <TextBlock Text="Abrir junto com o sistema" TextWrapping="Wrap"
+                                       FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <CheckBox x:Name="StartWithWindowsCheck" Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                  Checked="StartWithWindows_Changed" Unchecked="StartWithWindows_Changed"/>
+                    </Grid>
+
+                    <Button Content="Abrir pasta de configuração" Click="OpenConfigFolder_Click"
+                            HorizontalAlignment="Stretch" Margin="0,16,0,0"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Rodapé -->
+        <Grid Grid.Row="2" Margin="0,14,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="SavedText" VerticalAlignment="Center" FontSize="12"
+                       Foreground="{StaticResource TextSecondary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="1" Content="Fechar para a bandeja" Style="{StaticResource AccentButton}"
+                    Click="Close_Click" MinWidth="96"/>
+        </Grid>
+    </Grid>
+</Window>
