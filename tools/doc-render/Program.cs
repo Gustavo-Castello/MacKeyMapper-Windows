@@ -52,6 +52,15 @@ static class Program
         win.UpdateLayout();
         Save(win, Path.Combine(outDir, $"main-window-{lang}.png"));
 
+        // Indicador de brilho (pílula), em posição e com a animação de entrada concluída.
+        var osd = new BrightnessOsd();
+        osd.ShowValue(60);
+        var until = DateTime.Now.AddMilliseconds(700);
+        while (DateTime.Now < until)
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+        Save(osd, Path.Combine(outDir, $"brightness-osd-{lang}.png"));
+        osd.Close();
+
         win.Close();
         hook.Dispose();
         return 0;

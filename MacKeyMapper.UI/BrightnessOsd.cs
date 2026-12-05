@@ -4,7 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Shapes;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Color = System.Windows.Media.Color;
 using Brushes = System.Windows.Media.Brushes;
@@ -15,9 +16,10 @@ using Orientation = System.Windows.Controls.Orientation;
 namespace MacKeyMapper.UI;
 
 /// <summary>
-/// Indicador de brilho na tela, no estilo do indicador de volume do Windows 11:
-/// pílula arredondada acima da barra de tarefas, com ícone de sol, barra e valor.
-/// Não rouba o foco e deixa os cliques passarem.
+/// Indicador de brilho na tela, no estilo do indicador de brilho/volume do Windows 11:
+/// pílula arredondada centralizada acima da barra de tarefas, com ícone de sol e uma
+/// barra fina (sem número), que aparece com fade + leve subida e some sozinha.
+/// Medidas em DIPs (escala do Windows 100%). Não rouba o foco e deixa os cliques passarem.
 /// </summary>
 public sealed class BrightnessOsd : Window
 {
@@ -26,16 +28,29 @@ public sealed class BrightnessOsd : Window
     private const int WS_EX_TOOLWINDOW = 0x80;
     private const int WS_EX_NOACTIVATE = 0x08000000;
 
+    // Medidas aproximadas do indicador nativo do Windows 11 (ajustar lado a lado se preciso).
+    private const double PillWidth = 364;
+    private const double PillHeight = 60;
+    private const double PillRadius = 30;
+    private const double Margin = 12;          // espaço transparente para a sombra
+    private const double GapAboveTaskbar = 24; // distância entre a pílula e a área de trabalho
+    private const double TrackWidth = 276;
+    private const double IconSize = 20;
+
+    private static readonly Duration FadeIn = new(TimeSpan.FromMilliseconds(200));
+    private static readonly Duration FadeOut = new(TimeSpan.FromMilliseconds(180));
+    private static readonly TimeSpan ShowTime = TimeSpan.FromMilliseconds(1800);
+
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
     private readonly Border _fill;
-    private readonly TextBlock _value;
     private readonly Border _card;
     private readonly Border _track;
     private readonly TextBlock _sun;
+    private readonly TranslateTransform _slide = new(0, 0);
     private readonly DispatcherTimer _hideTimer;
-    private const double TrackWidth = 120;
+    private bool _hiding;
 
     public BrightnessOsd()
     {
@@ -49,13 +64,15 @@ public sealed class BrightnessOsd : Window
         ResizeMode = ResizeMode.NoResize;
         SizeToContent = SizeToContent.WidthAndHeight;
 
+        // Ícone "Brilho" do Segoe Fluent Icons (E706), como no indicador nativo.
         _sun = new TextBlock
         {
-            Text = "", // Segoe Fluent Icons / MDL2: Brightness
+            Text = "",
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-            FontSize = 16,
+            FontSize = IconSize,
+            Width = IconSize + 4,
+            TextAlignment = TextAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 14, 0),
         };
 
         _fill = new Border { CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, Height = 4 };
@@ -65,40 +82,30 @@ public sealed class BrightnessOsd : Window
             Height = 4,
             CornerRadius = new CornerRadius(2),
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(14, 0, 0, 0),
             Child = _fill,
         };
 
-        _value = new TextBlock
-        {
-            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"),
-            FontSize = 14,
-            Width = 30,
-            TextAlignment = TextAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(14, 0, 0, 0),
-        };
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(_sun);
         row.Children.Add(_track);
-        row.Children.Add(_value);
 
         _card = new Border
         {
-            CornerRadius = new CornerRadius(24),
-            Padding = new Thickness(18, 13, 18, 13),
+            Width = PillWidth,
+            Height = PillHeight,
+            CornerRadius = new CornerRadius(PillRadius),
+            Padding = new Thickness(20, 0, 20, 0),
             BorderThickness = new Thickness(1),
-            Margin = new Thickness(12), // espaço para a sombra
-            Effect = new System.Windows.Media.Effects.DropShadowEffect
-            {
-                BlurRadius = 16, ShadowDepth = 2, Opacity = 0.28, Direction = 270,
-            },
+            Margin = new Thickness(Margin),
+            RenderTransform = _slide,
+            Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Opacity = 0.30, Direction = 270 },
             Child = row,
         };
         Content = _card;
 
-        _hideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1600) };
-        _hideTimer.Tick += (_, _) => { _hideTimer.Stop(); Hide(); };
+        _hideTimer = new DispatcherTimer { Interval = ShowTime };
+        _hideTimer.Tick += (_, _) => { _hideTimer.Stop(); FadeOutAndHide(); };
 
         SourceInitialized += (_, _) =>
         {
@@ -115,21 +122,45 @@ public sealed class BrightnessOsd : Window
         ApplyTheme();
 
         _fill.Width = TrackWidth * percent / 100.0;
-        _value.Text = percent.ToString();
-
-        if (!IsVisible) Show();
-        UpdateLayout();
-        PositionAboveTaskbar();
 
         _hideTimer.Stop();
         _hideTimer.Start();
+
+        bool wasHidden = !IsVisible || _hiding;
+        _hiding = false;
+        if (!IsVisible) { Opacity = 0; Show(); }
+        UpdateLayout();
+        PositionAboveTaskbar();
+
+        if (wasHidden) AnimateIn();
     }
 
     private void PositionAboveTaskbar()
     {
+        // A janela inclui a margem da sombra; a pílula fica GapAboveTaskbar acima da área de trabalho.
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - ActualWidth) / 2;
-        Top = area.Bottom - ActualHeight - 36;
+        Top = area.Bottom - ActualHeight + Margin - GapAboveTaskbar;
+    }
+
+    private void AnimateIn()
+    {
+        _slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, FadeIn)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, FadeIn)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+    }
+
+    private void FadeOutAndHide()
+    {
+        _hiding = true;
+        var fade = new DoubleAnimation(Opacity, 0, FadeOut) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
+        fade.Completed += (_, _) => { if (_hiding) { _hiding = false; Hide(); } };
+        BeginAnimation(OpacityProperty, fade);
     }
 
     private void ApplyTheme()
@@ -139,11 +170,11 @@ public sealed class BrightnessOsd : Window
         var accent = SystemParameters.WindowGlassColor;
         if (accent.A == 0) accent = Color.FromRgb(0x00, 0x67, 0xC0);
 
-        _card.Background = new SolidColorBrush(light ? Color.FromArgb(0xF2, 0xF9, 0xF9, 0xF9) : Color.FromArgb(0xF2, 0x2C, 0x2C, 0x2C));
+        _card.Background = new SolidColorBrush(light ? Color.FromArgb(0xF2, 0xF3, 0xF3, 0xF3) : Color.FromArgb(0xF2, 0x2B, 0x2B, 0x2B));
         _card.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(0x1F, 0, 0, 0) : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
-        _track.Background = new SolidColorBrush(light ? Color.FromArgb(0x72, 0, 0, 0) : Color.FromArgb(0x8B, 0xFF, 0xFF, 0xFF));
+        _track.Background = new SolidColorBrush(light ? Color.FromArgb(0x4D, 0, 0, 0) : Color.FromArgb(0x59, 0xFF, 0xFF, 0xFF));
         _fill.Background = new SolidColorBrush(GetAccentColor(light) ?? accent);
-        _sun.Foreground = _value.Foreground = new SolidColorBrush(fg);
+        _sun.Foreground = new SolidColorBrush(fg);
     }
 
     private static bool IsLightTheme()
