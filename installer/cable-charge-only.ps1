@@ -67,7 +67,7 @@ if ($Enable) {
         $iid = $_.InstanceId
         ($ids | Where-Object { $iid -like "$_\*" }).Count -gt 0
     } | ForEach-Object { & $pnputil /remove-device "$($_.InstanceId)" /subtree 2>&1 | Out-Null }
-    if (-not $Quiet) { Write-Host 'Cabo só carrega: LIGADO. Se o cabo estiver conectado, desconecte e conecte de novo.' -ForegroundColor Green }
+    if (-not $Quiet) { Write-Host $(switch ((Get-UICulture).TwoLetterISOLanguageName) { 'pt' { 'Cabo só carrega: LIGADO. Se o cabo estiver conectado, desconecte e conecte de novo.' } 'es' { 'Cable solo carga: ACTIVADO. Si el cable está conectado, desconéctalo y vuelve a conectarlo.' } default { 'Charge-only cable: ON. If the cable is plugged in, unplug it and plug it back in.' } }) -ForegroundColor Green }
 } else {
     if (Test-Path $listKey) {
         $p = Get-ItemProperty $listKey
@@ -81,6 +81,6 @@ if ($Enable) {
         }
     }
     & $pnputil /scan-devices 2>&1 | Out-Null
-    if (-not $Quiet) { Write-Host 'Cabo só carrega: DESLIGADO. Reconecte o cabo para usar o teclado pela USB.' -ForegroundColor Green }
+    if (-not $Quiet) { Write-Host $(switch ((Get-UICulture).TwoLetterISOLanguageName) { 'pt' { 'Cabo só carrega: DESLIGADO. Reconecte o cabo para usar o teclado pela USB.' } 'es' { 'Cable solo carga: DESACTIVADO. Vuelve a conectar el cable para usar el teclado por USB.' } default { 'Charge-only cable: OFF. Reconnect the cable to use the keyboard over USB.' } }) -ForegroundColor Green }
 }
 exit 0

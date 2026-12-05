@@ -21,6 +21,8 @@
     ... -NoLaunch         (nao abre o app ao final)
     ... -KeepUsb          (nao liga o modo "cabo so carrega")
     ... -Update           (atualizacao pelo app: mantem a escolha atual do "cabo so carrega")
+
+  Os textos seguem o idioma do Windows (pt, en ou es; outros caem em ingles).
 #>
 param(
     [switch]$SkipBuild,
@@ -33,6 +35,136 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($RenderPreview) { $Gui = [switch]::new($true) }
+
+# --- Textos (pt / en / es) ------------------------------------------------
+$script:Lang = (Get-UICulture).TwoLetterISOLanguageName
+$script:Strings = @{
+    en = @{
+        'title.install'  = 'Installing MacKeyMapper'
+        'title.update'   = 'Updating MacKeyMapper'
+        'prep'           = 'Preparing...'
+        's.build'        = 'Building the app (single file)'
+        'ok.built'       = 'Built'
+        'err.build'      = 'Build failed (build-release.ps1 returned {0}).'
+        'err.notfound'   = 'Could not find the built app in {0}. Run without -SkipBuild.'
+        's.close'        = 'Closing MacKeyMapper (if it is open)...'
+        'ok.ready'       = 'Ready'
+        's.copy'         = 'Copying files...'
+        'ok.installedAt' = 'Installed to {0}'
+        'warn.arp'       = 'Could not register in Installed apps: {0}'
+        's.old'          = 'Checking older versions...'
+        'ok.oldRemoved'  = 'Old driver removed'
+        'warn.oldRemove' = 'Could not remove everything from the old driver: {0}'
+        'ok.noOld'       = 'No old driver (ok)'
+        's.fn'           = 'Adjusting the fn key of the Apple keyboard...'
+        'ok.patch'       = 'Adjustment applied (or already in place)'
+        'warn.patch'     = 'Adjustment not applied right now: {0} (it will be applied again when the keyboard connects)'
+        's.task'         = 'Preparing Apple keyboard detection...'
+        'ok.task'        = 'Task registered'
+        's.cable'        = 'Turning on the "charge-only cable" mode...'
+        'ok.cable'       = 'On. Turn it off in the app if you want to use the keyboard over the cable.'
+        'warn.cable'     = 'Could not turn on the cable mode: {0}'
+        's.shortcut'     = 'Creating the Start menu shortcut...'
+        'ok.shortcut'    = 'Start menu shortcut created'
+        'warn.shortcut'  = 'Could not create the shortcut: {0}'
+        's.launch'       = 'Opening MacKeyMapper...'
+        'ok.launch'      = 'App started'
+        'fin.update'     = 'Update complete. MacKeyMapper is already open in the tray.'
+        'fin.install'    = 'Done! MacKeyMapper is in the tray, near the clock.'
+        'fin.cable'      = 'If the keyboard cable is plugged in, unplug it and plug it back in.'
+        'fin.fail'       = 'Could not finish: {0}'
+        'warnings'       = 'Warnings: '
+        'btn.close'      = 'Close'
+        'con.done'       = 'Installation complete (no-driver mode, Secure Boot can stay on).'
+        'con.verify'     = 'Check the status with: tools\verify-nodriver.ps1'
+    }
+    pt = @{
+        'title.install'  = 'Instalando o MacKeyMapper'
+        'title.update'   = 'Atualizando o MacKeyMapper'
+        'prep'           = 'Preparando...'
+        's.build'        = 'Compilando o app (arquivo único)'
+        'ok.built'       = 'Compilado'
+        'err.build'      = 'Falha ao compilar (build-release.ps1 retornou {0}).'
+        'err.notfound'   = 'Não encontrei o app compilado em {0}. Rode sem -SkipBuild.'
+        's.close'        = 'Fechando o MacKeyMapper (se estiver aberto)...'
+        'ok.ready'       = 'Pronto'
+        's.copy'         = 'Copiando os arquivos...'
+        'ok.installedAt' = 'Instalado em {0}'
+        'warn.arp'       = 'Não consegui registrar em Aplicativos instalados: {0}'
+        's.old'          = 'Conferindo versões antigas...'
+        'ok.oldRemoved'  = 'Driver antigo removido'
+        'warn.oldRemove' = 'Não consegui remover tudo do driver antigo: {0}'
+        'ok.noOld'       = 'Nenhum driver antigo (ok)'
+        's.fn'           = 'Ajustando a tecla fn do teclado Apple...'
+        'ok.patch'       = 'Ajuste aplicado (ou já estava)'
+        'warn.patch'     = 'Ajuste não aplicado agora: {0} (será reaplicado quando o teclado conectar)'
+        's.task'         = 'Preparando a detecção de teclados Apple...'
+        'ok.task'        = 'Tarefa registrada'
+        's.cable'        = 'Ligando o modo "cabo só carrega"...'
+        'ok.cable'       = 'Ligado. Desligue no app se quiser usar o teclado pelo cabo.'
+        'warn.cable'     = 'Não consegui ligar o modo cabo: {0}'
+        's.shortcut'     = 'Criando o atalho no Menu Iniciar...'
+        'ok.shortcut'    = 'Atalho criado no Menu Iniciar'
+        'warn.shortcut'  = 'Não consegui criar o atalho: {0}'
+        's.launch'       = 'Abrindo o MacKeyMapper...'
+        'ok.launch'      = 'App iniciado'
+        'fin.update'     = 'Atualização concluída. O MacKeyMapper já está aberto na bandeja.'
+        'fin.install'    = 'Pronto! O MacKeyMapper está na bandeja, perto do relógio.'
+        'fin.cable'      = 'Se o cabo do teclado estiver conectado, desconecte e conecte de novo.'
+        'fin.fail'       = 'Não foi possível concluir: {0}'
+        'warnings'       = 'Avisos: '
+        'btn.close'      = 'Concluir'
+        'con.done'       = 'Instalação concluída (modo sem driver, Secure Boot pode ficar ligado).'
+        'con.verify'     = 'Confira o estado com: tools\verify-nodriver.ps1'
+    }
+    es = @{
+        'title.install'  = 'Instalando MacKeyMapper'
+        'title.update'   = 'Actualizando MacKeyMapper'
+        'prep'           = 'Preparando...'
+        's.build'        = 'Compilando la app (archivo único)'
+        'ok.built'       = 'Compilado'
+        'err.build'      = 'Falló la compilación (build-release.ps1 devolvió {0}).'
+        'err.notfound'   = 'No encontré la app compilada en {0}. Ejecuta sin -SkipBuild.'
+        's.close'        = 'Cerrando MacKeyMapper (si está abierto)...'
+        'ok.ready'       = 'Listo'
+        's.copy'         = 'Copiando archivos...'
+        'ok.installedAt' = 'Instalado en {0}'
+        'warn.arp'       = 'No pude registrar en Aplicaciones instaladas: {0}'
+        's.old'          = 'Revisando versiones anteriores...'
+        'ok.oldRemoved'  = 'Controlador antiguo eliminado'
+        'warn.oldRemove' = 'No pude eliminar todo del controlador antiguo: {0}'
+        'ok.noOld'       = 'No hay controlador antiguo (ok)'
+        's.fn'           = 'Ajustando la tecla fn del teclado Apple...'
+        'ok.patch'       = 'Ajuste aplicado (o ya estaba)'
+        'warn.patch'     = 'Ajuste no aplicado por ahora: {0} (se volverá a aplicar cuando el teclado se conecte)'
+        's.task'         = 'Preparando la detección de teclados Apple...'
+        'ok.task'        = 'Tarea registrada'
+        's.cable'        = 'Activando el modo "cable solo carga"...'
+        'ok.cable'       = 'Activado. Desactívalo en la app si quieres usar el teclado por cable.'
+        'warn.cable'     = 'No pude activar el modo cable: {0}'
+        's.shortcut'     = 'Creando el acceso directo en el menú Inicio...'
+        'ok.shortcut'    = 'Acceso directo creado en el menú Inicio'
+        'warn.shortcut'  = 'No pude crear el acceso directo: {0}'
+        's.launch'       = 'Abriendo MacKeyMapper...'
+        'ok.launch'      = 'App iniciada'
+        'fin.update'     = 'Actualización completada. MacKeyMapper ya está abierto en la bandeja.'
+        'fin.install'    = '¡Listo! MacKeyMapper está en la bandeja, junto al reloj.'
+        'fin.cable'      = 'Si el cable del teclado está conectado, desconéctalo y vuelve a conectarlo.'
+        'fin.fail'       = 'No se pudo completar: {0}'
+        'warnings'       = 'Avisos: '
+        'btn.close'      = 'Cerrar'
+        'con.done'       = 'Instalación completada (modo sin controlador, Secure Boot puede quedar activado).'
+        'con.verify'     = 'Revisa el estado con: tools\verify-nodriver.ps1'
+    }
+}
+function L([string]$k, [object[]]$a = @()) {
+    $pack = $script:Strings[$script:Lang]
+    if (-not $pack) { $pack = $script:Strings.en }
+    $t = $pack[$k]
+    if ($null -eq $t) { $t = $script:Strings.en[$k] }
+    if ($a.Count) { return ($t -f $a) }
+    return $t
+}
 
 # --- Elevacao -------------------------------------------------------------
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
@@ -58,7 +190,7 @@ if ($Gui) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
     $f = New-Object System.Windows.Forms.Form
-    $f.Text = $(if ($Update) { 'Atualizando o MacKeyMapper' } else { 'Instalando o MacKeyMapper' })
+    $f.Text = $(if ($Update) { L 'title.update' } else { L 'title.install' })
     $f.ClientSize = New-Object System.Drawing.Size(440, 190)
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
@@ -73,7 +205,7 @@ if ($Gui) {
     $f.Controls.Add($title)
 
     $script:lbl = New-Object System.Windows.Forms.Label
-    $lbl.Text = 'Preparando...'; $lbl.AutoSize = $false
+    $lbl.Text = L 'prep'; $lbl.AutoSize = $false
     $lbl.Size = New-Object System.Drawing.Size(396, 40); $lbl.Location = New-Object System.Drawing.Point(24, 56)
     $lbl.ForeColor = [System.Drawing.Color]::FromArgb(55, 65, 81)
     $f.Controls.Add($lbl)
@@ -90,7 +222,7 @@ if ($Gui) {
     $f.Controls.Add($nerd)
 
     $script:btn = New-Object System.Windows.Forms.Button
-    $btn.Text = 'Concluir'; $btn.Size = New-Object System.Drawing.Size(96, 30)
+    $btn.Text = L 'btn.close'; $btn.Size = New-Object System.Drawing.Size(96, 30)
     $btn.Location = New-Object System.Drawing.Point(320, 146); $btn.Visible = $false
     $btn.Add_Click({ $script:form.Close() })
     $f.Controls.Add($btn)
@@ -119,7 +251,7 @@ function Finish([string]$msg, [bool]$failed = $false, [int]$autoCloseMs = 0) {
     if (-not $script:form) { return }
     $script:bar.Value = $script:bar.Maximum
     $text = $msg
-    if ($script:warnings.Count) { $text += "`nAvisos: " + ($script:warnings -join ' | ') }
+    if ($script:warnings.Count) { $text += "`n" + (L 'warnings') + ($script:warnings -join ' | ') }
     $script:lbl.Text = $text
     if ($failed) { $script:lbl.ForeColor = [System.Drawing.Color]::FromArgb(185, 28, 28) }
     $script:btn.Visible = $true; $script:btn.Focus() | Out-Null
@@ -132,20 +264,20 @@ function Finish([string]$msg, [bool]$failed = $false, [int]$autoCloseMs = 0) {
 }
 
 if ($RenderPreview) {
-    Step 'Copiando os arquivos…'
+    Step (L 's.copy')
     $script:bar.Value = 4
     $done = $RenderPreview -replace '\.png$', '-done.png'
     $bmp = New-Object System.Drawing.Bitmap $script:form.Width, $script:form.Height
     $script:form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height)); $bmp.Save($RenderPreview)
     $script:bar.Value = $script:bar.Maximum
-    $script:lbl.Text = 'Pronto! O MacKeyMapper está na bandeja, perto do relógio. Se o cabo do teclado estiver conectado, desconecte e conecte de novo.'
+    $script:lbl.Text = (L 'fin.install') + ' ' + (L 'fin.cable')
     $script:btn.Visible = $true; Pump
     $script:form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle 0, 0, $bmp.Width, $bmp.Height)); $bmp.Save($done)
     $script:form.Close(); exit 0
 }
 
 trap {
-    if ($script:form) { Finish ("Não foi possível concluir: " + $_.Exception.Message) $true; exit 1 }
+    if ($script:form) { Finish (L 'fin.fail' @($_.Exception.Message)) $true; exit 1 }
     break
 }
 
@@ -162,23 +294,23 @@ $cableSrc   = Join-Path $repo 'installer\cable-charge-only.ps1'
 # --- 1. Compila (single-file) --------------------------------------------
 $publish = Join-Path $repo 'publish\win-x64'
 if (-not $SkipBuild) {
-    Step 'Compilando o app (single-file)'
+    Step (L 's.build')
     & (Join-Path $repo 'build-release.ps1') | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar (build-release.ps1 retornou $LASTEXITCODE)." }
-    Ok 'Compilado'
+    if ($LASTEXITCODE -ne 0) { throw (L 'err.build' @($LASTEXITCODE)) }
+    Ok (L 'ok.built')
 }
 if (-not (Test-Path (Join-Path $publish 'MacKeyMapper.UI.exe'))) {
-    throw "Nao encontrei o app compilado em $publish. Rode sem -SkipBuild."
+    throw (L 'err.notfound' @($publish))
 }
 
 # --- 2. Encerra instancias em execucao -----------------------------------
-Step 'Fechando o MacKeyMapper (se estiver aberto)…'
+Step (L 's.close')
 Get-Process 'MacKeyMapper.UI' -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 800
-Ok 'Pronto'
+Ok (L 'ok.ready')
 
 # --- 3. Copia app + ferramentas ------------------------------------------
-Step 'Copiando os arquivos…'
+Step (L 's.copy')
 New-Item -ItemType Directory -Force -Path $appDir, $toolsDir | Out-Null
 Copy-Item (Join-Path $publish '*') $appDir -Recurse -Force
 Copy-Item $patchSrc  $toolsDir -Force
@@ -192,7 +324,7 @@ Copy-Item (Join-Path $repo 'installer\Uninstall-NoDriver.ps1') $toolsDir -Force
 # Arquivos baixados da internet trazem a "marca da web"; tira para o Windows não
 # bloquear/avisar a cada abertura do app instalado.
 Get-ChildItem $installDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
-Ok "Instalado em $installDir"
+Ok (L 'ok.installedAt' @($installDir))
 
 # Registra em Configurações > Aplicativos instalados (desinstalar por lá)
 try {
@@ -216,10 +348,10 @@ try {
     New-ItemProperty $arp -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
     $kb = [int]((Get-ChildItem $installDir -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
     New-ItemProperty $arp -Name EstimatedSize -Value $kb -PropertyType DWord -Force | Out-Null
-} catch { Warn "Nao consegui registrar em Aplicativos instalados: $_" }
+} catch { Warn (L 'warn.arp' @($_)) }
 
 # --- 4. Remove restos do driver antigo (best-effort) ---------------------
-Step 'Conferindo versões antigas…'
+Step (L 's.old')
 $svc = & sc.exe query MacKeyFilter 2>&1 | Out-String
 if ($svc -notmatch '1060') {
     try {
@@ -241,64 +373,64 @@ if ($svc -notmatch '1060') {
         & sc.exe delete MacKeyFilter 2>&1 | Out-Null
         $sys = Join-Path $env:SystemRoot 'System32\drivers\MacKeyFilter.sys'
         if (Test-Path $sys) { Remove-Item $sys -Force -ErrorAction SilentlyContinue }
-        Ok 'Driver antigo removido'
-    } catch { Warn "Nao consegui remover tudo do driver antigo: $_" }
+        Ok (L 'ok.oldRemoved')
+    } catch { Warn (L 'warn.oldRemove' @($_)) }
 } else {
-    Ok 'Nenhum driver antigo (ok)'
+    Ok (L 'ok.noOld')
 }
 
 # --- 5. Aplica o patch do descritor nos teclados pareados ----------------
-Step 'Ajustando a tecla fn do teclado Apple…'
+Step (L 's.fn')
 try {
     & (Join-Path $toolsDir 'patch-fn-lock.ps1') -NoPause
-    Ok 'Patch aplicado (ou ja estava)'
-} catch { Warn "Patch nao aplicado agora: $_  (sera reaplicado quando o teclado conectar)" }
+    Ok (L 'ok.patch')
+} catch { Warn (L 'warn.patch' @($_)) }
 
 # --- 6. Registra a tarefa de auto-reaplicacao (SYSTEM, sob demanda) ------
-Step 'Preparando a detecção de teclados Apple…'
+Step (L 's.task')
 & $regTask -ScriptPath (Join-Path $toolsDir 'patch-fn-lock.ps1')
-Ok 'Tarefa registrada'
+Ok (L 'ok.task')
 
 # --- 7. Cabo so carrega (fn tambem com o cabo ligado) --------------------
 if (-not $KeepUsb -and -not $Update) {
-    Step 'Ligando o modo "cabo só carrega"…'
+    Step (L 's.cable')
     try {
         & (Join-Path $toolsDir 'cable-charge-only.ps1') -Enable -Quiet
-        Ok 'Ligado. Desligue no app se quiser usar o teclado pelo cabo.'
-    } catch { Warn "Nao consegui ligar o modo cabo: $_" }
+        Ok (L 'ok.cable')
+    } catch { Warn (L 'warn.cable' @($_)) }
 }
 
 # --- 8. Atalho no Menu Iniciar -------------------------------------------
-Step 'Criando o atalho no Menu Iniciar…'
+Step (L 's.shortcut')
 try {
     $sh = New-Object -ComObject WScript.Shell
     $lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'MacKeyMapper.lnk'
     $s = $sh.CreateShortcut($lnk)
     $s.TargetPath = $exe
     $s.WorkingDirectory = $appDir
-    $s.Description = 'MacKeyMapper (modo sem driver)'
+    $s.Description = 'MacKeyMapper'
     $s.Save()
-    Ok 'Atalho criado no Menu Iniciar'
-} catch { Warn "Nao consegui criar o atalho: $_" }
+    Ok (L 'ok.shortcut')
+} catch { Warn (L 'warn.shortcut' @($_)) }
 
 # --- 9. Abre o app (como usuario, nao elevado) ---------------------------
 if (-not $NoLaunch) {
-    Step 'Abrindo o MacKeyMapper…'
+    Step (L 's.launch')
     # explorer inicia o processo como o usuario logado (sem herdar a elevacao).
     Start-Process explorer.exe $exe
-    Ok 'App iniciado'
+    Ok (L 'ok.launch')
 }
 
 if ($script:form) {
     if ($Update) {
-        Finish 'Atualização concluída. O MacKeyMapper já está aberto na bandeja.' $false 4000
+        Finish (L 'fin.update') $false 4000
     } else {
-        $msg = 'Pronto! O MacKeyMapper está na bandeja, perto do relógio.'
-        if (-not $KeepUsb) { $msg += ' Se o cabo do teclado estiver conectado, desconecte e conecte de novo.' }
+        $msg = L 'fin.install'
+        if (-not $KeepUsb) { $msg += ' ' + (L 'fin.cable') }
         Finish $msg
     }
 } else {
     Write-Host ""
-    Write-Host "Instalacao concluida (modo sem driver, Secure Boot pode ficar ligado)." -ForegroundColor Green
-    Write-Host "Confira o estado com: tools\verify-nodriver.ps1" -ForegroundColor Cyan
+    Write-Host (L 'con.done') -ForegroundColor Green
+    Write-Host (L 'con.verify') -ForegroundColor Cyan
 }

@@ -31,6 +31,31 @@ static class Program
 {
     const string Title = "MacKeyMapper";
 
+    // Textos no idioma do Windows (pt, en ou es; outros caem em inglês).
+    static string T(string key)
+    {
+        string lang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        bool pt = lang == "pt", es = lang == "es";
+        switch (key)
+        {
+            case "noInstaller":
+                return pt ? "Não encontrei os arquivos do instalador.\n\nExtraia o arquivo MacKeyMapper-Setup.zip inteiro para uma pasta (botão direito > Extrair tudo) e abra o Setup.exe de dentro dessa pasta."
+                  : es ? "No encontré los archivos del instalador.\n\nExtrae MacKeyMapper-Setup.zip completo en una carpeta (clic derecho > Extraer todo) y abre Setup.exe desde dentro de esa carpeta."
+                  : "Could not find the installer files.\n\nExtract MacKeyMapper-Setup.zip completely into a folder (right-click > Extract All) and open Setup.exe from inside that folder.";
+            case "confirmRemove":
+                return pt ? "Remover o MacKeyMapper deste computador?"
+                  : es ? "¿Quitar MacKeyMapper de este equipo?"
+                  : "Remove MacKeyMapper from this computer?";
+            case "noUninstaller":
+                return pt ? "Não encontrei o desinstalador."
+                  : es ? "No encontré el desinstalador."
+                  : "Could not find the uninstaller.";
+            case "failed":
+                return pt ? "Não foi possível continuar:\n\n" : es ? "No se pudo continuar:\n\n" : "Could not continue:\n\n";
+        }
+        return key;
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -46,25 +71,21 @@ static class Program
             string installer = Path.Combine(dir, Path.Combine("installer", "Install-NoDriver.ps1"));
             if (!File.Exists(installer))
             {
-                MessageBox.Show(
-                    "Não encontrei os arquivos do instalador.\n\n" +
-                    "Extraia o arquivo MacKeyMapper-Setup.zip inteiro para uma pasta (botão direito > Extrair tudo) " +
-                    "e abra o Setup.exe de dentro dessa pasta.",
-                    Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(T("noInstaller"), Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return 2;
             }
             return RunPowerShell(installer, "-SkipBuild -Gui" + (update ? " -Update" : ""), true);
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Não foi possível continuar:\n\n" + ex.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(T("failed") + ex.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }
 
     static int Uninstall(string dir, bool quiet)
     {
-        if (!quiet && MessageBox.Show("Remover o MacKeyMapper deste computador?", Title,
+        if (!quiet && MessageBox.Show(T("confirmRemove"), Title,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return 1;
 
@@ -80,7 +101,7 @@ static class Program
         string script = Path.Combine(tmp, "Uninstall-NoDriver.ps1");
         if (!File.Exists(script))
         {
-            MessageBox.Show("Não encontrei o desinstalador.", Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(T("noUninstaller"), Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 2;
         }
         // Não espera: o script aguarda este processo sair antes de apagar a pasta.

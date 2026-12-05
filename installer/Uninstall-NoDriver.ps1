@@ -31,12 +31,19 @@ Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 
 Start-Sleep -Milliseconds 500
 Remove-Item $installDir -Recurse -Force -ErrorAction SilentlyContinue
 
-$msg = 'MacKeyMapper foi removido. Reinicie o PC para a tecla fn voltar ao comportamento padrão. Se o cabo do teclado estiver conectado, desconecte e conecte de novo.'
+# Textos no idioma do Windows (pt, en ou es; outros caem em ingles).
+$lang = (Get-UICulture).TwoLetterISOLanguageName
+$msg = switch ($lang) {
+    'pt' { 'MacKeyMapper foi removido. Reinicie o PC para a tecla fn voltar ao comportamento padrão. Se o cabo do teclado estiver conectado, desconecte e conecte de novo.' }
+    'es' { 'MacKeyMapper se eliminó. Reinicia el PC para que la tecla fn vuelva al comportamiento normal. Si el cable del teclado está conectado, desconéctalo y vuelve a conectarlo.' }
+    default { 'MacKeyMapper was removed. Restart the PC to restore the default fn key behaviour. If the keyboard cable is plugged in, unplug it and plug it back in.' }
+}
+$pressEnter = switch ($lang) { 'pt' { 'Pressione Enter para fechar.' } 'es' { 'Pulsa Enter para cerrar.' } default { 'Press Enter to close.' } }
 if ($Quiet) {
     Add-Type -AssemblyName System.Windows.Forms
     [System.Windows.Forms.MessageBox]::Show($msg, 'MacKeyMapper', 'OK', 'Information') | Out-Null
 } else {
-    Write-Host 'MacKeyMapper removed. Restart the PC to restore the default fn key behaviour.' -ForegroundColor Green
-    Write-Host 'Press Enter to close.'
+    Write-Host $msg -ForegroundColor Green
+    Write-Host $pressEnter
     Read-Host | Out-Null
 }
