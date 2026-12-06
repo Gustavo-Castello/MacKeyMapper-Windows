@@ -5,7 +5,8 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.1.0-orange)](../../releases)
+[![Version](https://img.shields.io/badge/version-2.2.0-orange)](../../releases)
+[![Build](https://github.com/Gustavo-Castello/MacKeyMapper-Windows/actions/workflows/build.yml/badge.svg)](https://github.com/Gustavo-Castello/MacKeyMapper-Windows/actions/workflows/build.yml)
 [![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20Portugu%C3%AAs%20%C2%B7%20Espa%C3%B1ol-8A2BE2)](#languages)
 
 MacKeyMapper is a free, lightweight tray app that fixes the keys Windows does not understand on an
@@ -90,6 +91,8 @@ If fn does not respond right after installing, restart the PC once.
 - **Clean install and uninstall**: a windowless `Setup.exe` with a progress window; uninstall from
   **Settings → Apps → Installed apps**.
 - **Multilingual**: English, Português and Español, following your Windows language automatically.
+- **Safe by default**: only one copy runs at a time, settings are saved atomically, a damaged settings file is
+  backed up instead of lost, and unexpected errors go to a local log while the app keeps running.
 
 ## Charging over the USB cable
 
@@ -109,8 +112,22 @@ shows the charging bolt.
 MacKeyMapper checks this repository's [Releases](../../releases) on startup and then once a day. When a
 newer version exists, a tray notice appears. Click it (or **Update to version …** in the tray menu),
 confirm, and accept the administrator prompt. The app downloads `MacKeyMapper-Setup.zip` from GitHub,
-verifies its SHA-256, installs it and restarts. The check is an anonymous request to the public GitHub API
+verifies it against the SHA-256 that GitHub publishes for the file (an update without one is never offered),
+installs it and restarts. Releases are built by GitHub Actions from the tagged source code. The check is an anonymous request to the public GitHub API
 and sends no personal data. You can turn the notices off with **Notify about new versions** in the tray menu.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| fn, the top row or the lock button stopped working | Tray menu → **Fix fn on Apple keyboard** (one administrator prompt). This is needed after re-pairing the keyboard or after some Windows updates. If it still fails, restart the PC once. |
+| fn does not work with the cable plugged in | Turn on **Charge-only cable** in the tray menu, then unplug and plug the cable back in. |
+| "Your settings file was damaged" notice | The old file was copied to `appsettings.corrupt-<date>.json` in the settings folder and the defaults were restored. Your mappings can be copied back from that file. |
+| Opening MacKeyMapper only shows the window | That is expected: only one copy runs at a time, and opening it again brings up the running copy. |
+| Something else | Tray menu → **Report a problem…**. Attach the last entries of `MacKeyMapper.log` from **Open settings folder** if it exists. The log has error details only, never what you type. |
+
+The settings folder is `%APPDATA%\MacKeyMapper` (or the app folder in portable mode). It holds
+`appsettings.json` and, if any error happened, `MacKeyMapper.log`.
 
 ## Uninstall
 
@@ -155,15 +172,28 @@ Requirements: the [.NET 10 SDK](https://dotnet.microsoft.com/download) on Window
 
 ```powershell
 dotnet build MacKeyMapper.sln -c Release
-dotnet run -c Release --project MacKeyMapper.SmokeTest   # checks for parsing, updates and translations
-.\build-release.ps1                                       # single-file app in publish\win-x64
-.\build-package.ps1                                       # Setup.exe + MacKeyMapper-Setup.zip in dist\
+dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest   # 130+ automated checks
+powershell -NoProfile -File tools\ci\check-scripts.ps1               # syntax of every PowerShell script
+.\build-release.ps1                                                  # single-file app in publish\win-x64
+.\build-package.ps1                                                  # Setup.exe + MacKeyMapper-Setup.zip in dist\
 ```
+
+GitHub Actions runs the same steps on every push and pull request. See [docs/TESTING.md](docs/TESTING.md) for what
+the automated checks cover and the manual test script used before each release.
+
+## Releasing
+
+1. Bump `<Version>` in [`Directory.Build.props`](Directory.Build.props).
+2. Add a `## [X.Y.Z] - date` section to [`CHANGELOG.md`](CHANGELOG.md).
+3. Commit, then push a tag `vX.Y.Z`. The [release workflow](.github/workflows/release.yml) checks that the tag
+   matches the version, runs the checks, builds `MacKeyMapper-Setup.zip` and publishes the release with the
+   changelog section as notes. Installed apps pick it up through the in-app updater.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please keep the Windows-only scope and add any new user-visible
-text to all three language dictionaries.
+Issues and pull requests are welcome. Please keep the Windows-only scope, add any new user-visible
+text to all three language dictionaries (the smoke tests fail if one is missing), and make sure the
+automated checks pass. Notable changes go in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 

@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem. The more of the fields below you fill in, the faster it can be fixed.
+        You can write in English, Português or Español.
+  - type: input
+    id: version
+    attributes:
+      label: MacKeyMapper version
+      description: Shown at the bottom of the tray menu ("Powered by NerdWork · vX.Y.Z").
+      placeholder: "2.2.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win + R, type `winver` and press Enter.
+      placeholder: "Windows 11 24H2 (build 26100)"
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How is the keyboard connected?
+      options:
+        - Bluetooth
+        - Bluetooth, with the USB cable plugged in (charge-only mode on)
+        - USB cable (charge-only mode off)
+    validations:
+      required: true
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard model
+      description: For example "Magic Keyboard with Touch ID and Numeric Keypad (2024)". The product ID is in Device Manager → Details → Hardware Ids (PID_xxxx).
+      placeholder: "Magic Keyboard with Touch ID, PID_0321"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press fn + F1
+        2. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Tray menu → **Open settings folder**. If there is a `MacKeyMapper.log` file, paste its last entries here
+        (it only contains error details, never what you type).
+      render: text

@@ -1,0 +1,67 @@
+# Changelog
+
+All notable changes to MacKeyMapper are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [2.2.0] - 2026-12-06
+
+A reliability release. Nothing changes in how your keys work; MacKeyMapper just gets harder to break.
+
+### Added
+- **Only one copy runs at a time.** Opening MacKeyMapper again (Start menu, desktop shortcut, or while it
+  already started with Windows) now brings up the settings window of the copy that is running. Before, a
+  second copy installed a second keyboard hook and every mapped key fired twice (volume jumping two steps,
+  two emoji panels).
+- **Error log.** Unexpected errors are written to `MacKeyMapper.log` in the settings folder
+  (tray menu → **Open settings folder**) and the app keeps running. The log stays on your PC; nothing is sent.
+- **Report a problem…** in the tray menu opens the GitHub issue form, which asks for the details needed to help.
+- Bug report and feature request forms on GitHub.
+- Automated build on GitHub Actions for every change: build, more than 130 automated checks, a syntax check of every
+  installer script, and the installer package.
+- Releases are now built by GitHub Actions from the tagged source code, so the published
+  `MacKeyMapper-Setup.zip` always matches what is in the repository.
+
+### Changed
+- **Settings are saved safely.** The settings file is written to a temporary file first and then swapped in,
+  so a crash or power cut while saving can no longer leave a half-written file.
+- **A damaged settings file is kept, not thrown away.** If `appsettings.json` cannot be read, MacKeyMapper
+  saves a copy as `appsettings.corrupt-<date>.json`, starts with the defaults, and tells you where the copy is.
+  Before, the defaults silently replaced your mappings on the next save.
+- **Updates are always verified.** An update is offered only when GitHub publishes the SHA-256 of the package,
+  and the download is always checked against it. Leftover downloads from earlier updates are cleaned up.
+
+### Fixed
+- A compiler warning in the brightness indicator (no visible change).
+
+## [2.1.0] - 2026-12-05
+
+### Added
+- **fn keeps working while the keyboard charges.** "Charge-only cable" mode, on by default: the USB-C cable
+  only charges and the keyboard stays on Bluetooth, where the fn fix works.
+- Charging is detected over Bluetooth; the tray battery icon shows a bolt and refreshes every 10 seconds.
+- In-app updates from GitHub Releases, with SHA-256 verification and one administrator prompt.
+- Windowless `Setup.exe` with a small progress window, and an entry in **Settings → Apps → Installed apps**
+  for uninstalling.
+- Interface, installer and dialogs in English, Português (Brasil) and Español, following the Windows language.
+- On-screen brightness indicator in the Windows 11 style when F1/F2 change the monitor brightness.
+- A read-only HID report recorder (`tools/hid-probe/read-hid-reports.ps1`) for diagnosing keys.
+- "Powered by NerdWork" in the app window and tray menu.
+
+The `MacKeyMapper-Setup.zip` of 2.1.0 was refreshed on 2026-12-05 with the installer, update and language
+features above. If you installed the first 2.1.0 package (with `Setup.cmd`), install 2.2.0 from the Releases page.
+
+## [2.0.0] - 2026-12-05
+
+### Added
+- First public release, in no-driver mode: fn and the lock button are reported as F24 and F23 by rewriting the
+  keyboard's cached Bluetooth HID descriptor. No kernel driver, no Test Mode, Secure Boot stays on.
+- Mac top row (brightness, media, volume), fn + F1…F12 as plain function keys, fn + Delete as forward delete,
+  fn/Globe alone for the emoji panel, the lock button to lock the PC.
+- Optional Mac-style ⌘ shortcuts and full Mac mode.
+- Keyboard battery in the system tray.
+- Automatic detection of new or re-paired Apple keyboards.
+
+[2.2.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/tag/v2.0.0

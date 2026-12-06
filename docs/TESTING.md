@@ -1,0 +1,75 @@
+# Testing MacKeyMapper
+
+MacKeyMapper is tested in two layers: automated checks that run on every change, and a short manual
+script for the parts that need a real Apple keyboard, Bluetooth and Windows.
+
+## Automated checks
+
+Run them locally with the .NET 10 SDK:
+
+```powershell
+dotnet build MacKeyMapper.sln -c Release
+dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest
+powershell -NoProfile -File tools\ci\check-scripts.ps1
+.\build-package.ps1
+```
+
+`MacKeyMapper.SmokeTest` prints one `PASS`/`FAIL` line per check and exits with code 1 if anything fails.
+It covers:
+
+| Area | What is checked |
+| --- | --- |
+| Remapping | suppression, enabled/disabled maps, reload, the fn layer (*always*, *only without fn*, *only with fn*), fn + Delete |
+| fn and Lock | F24/F23 tracking, fn tap vs. fn held vs. fn + another key, raw HID reports captured from a real keyboard |
+| ⌘ shortcuts | base and full Mac mode resolution (⌘C, ⌘Q, ⌘←, ⌘⇧3, ⌘Tab…) |
+| Actions | every action type has a catalog entry and an implementation; media keys; native `INPUT` layout |
+| Settings | save/load round-trip, defaults, old files without newer fields, atomic save, damaged-file recovery with a backup copy |
+| Updates | tag parsing, newer/older/pre-release, missing asset, non-GitHub or plain-HTTP URLs, missing or malformed SHA-256 |
+| Translations | English, Português and Español have exactly the same keys, the same `{0}` placeholders, and no empty texts |
+| Error log | writes source, message and version; rotates at 512 KB; never throws |
+| Single instance | the second copy does not start, signals the first one, and a new copy can start after the first exits |
+
+`tools\ci\check-scripts.ps1` parses every PowerShell script with Windows PowerShell 5.1, the version that
+runs the installer on users' PCs.
+
+GitHub Actions runs all of the above on every push and pull request
+([`.github/workflows/build.yml`](../.github/workflows/build.yml)) and uploads the installer package as a build
+artifact. Pushing a `vX.Y.Z` tag runs the same checks, builds the package from the tagged source and publishes
+the release with notes from [`CHANGELOG.md`](../CHANGELOG.md)
+([`.github/workflows/release.yml`](../.github/workflows/release.yml)).
+
+## Manual test script
+
+Run this before a release, on a PC with an Apple Magic Keyboard with Touch ID paired over Bluetooth.
+Each step lists the expected result.
+
+### Install and start
+1. Run `Setup.exe` from a freshly extracted `MacKeyMapper-Setup.zip`. → Progress window, then **Done!**; the app
+   opens in the tray; MacKeyMapper appears in **Settings → Apps → Installed apps** with the new version.
+2. Open MacKeyMapper again from the Start menu while it is running. → The settings window of the running copy
+   comes to the front. Task Manager shows **one** `MacKeyMapper.UI.exe`.
+3. Press F12 (volume up) once. → Volume goes up **one** step.
+
+### Keys
+4. F1 / F2. → Monitor brightness changes (on monitors with DDC/CI) and the brightness indicator appears above the taskbar.
+5. F7 / F8 / F9, F10 / F11 / F12. → Media previous / play-pause / next, mute / volume down / volume up.
+6. fn + F1 … fn + F12. → Plain F1 … F12 (try F5 in a browser).
+7. fn alone. → Emoji panel. fn + Delete → forward delete.
+8. Lock button (Touch ID). → The PC locks.
+9. Tray → **Mac-style shortcuts** on: ⌘C / ⌘V in Notepad copy and paste; ⌘⇧4 opens the snipping tool. Turn it off again.
+
+### Battery and cable
+10. Tray battery icon shows the keyboard percentage.
+11. Plug in the USB-C cable (charge-only mode on). → Bolt on the battery icon; fn still works.
+
+### Robustness
+12. Exit the app. Open the settings folder (`%APPDATA%\MacKeyMapper`), replace the content of `appsettings.json`
+    with `{ broken`, and start MacKeyMapper. → A tray notice says the defaults were restored and names the
+    `appsettings.corrupt-<date>.json` copy, which contains `{ broken`.
+13. Tray → **Report a problem…** → The GitHub issue form opens in the browser.
+
+### Update and uninstall
+14. With the previous version installed, tray → **Check for updates**. → Offers the new version; accepting it
+    downloads, asks for administrator rights once, reinstalls and restarts the app with the settings kept.
+15. Uninstall from **Settings → Apps → Installed apps**. → App removed, charge-only mode turned off.
+    After a restart, fn behaves like before installing.
