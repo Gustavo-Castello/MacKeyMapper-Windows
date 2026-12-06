@@ -33,7 +33,7 @@ public sealed class BrightnessOsd : Window
     private const double PillWidth = 170;
     private const double PillHeight = 46;
     private const double PillRadius = 8;
-    private const double Margin = 12;          // espaço transparente para a sombra
+    private const double ShadowMargin = 12;         // espaço transparente para a sombra
     private const double GapAboveTaskbar = 12; // distância entre a pílula e a área de trabalho
     private const double TrackWidth = 111;
     private const double IconSize = 13;
@@ -104,7 +104,7 @@ public sealed class BrightnessOsd : Window
             CornerRadius = new CornerRadius(PillRadius),
             Padding = new Thickness(14, 0, 14, 0),
             BorderThickness = new Thickness(1),
-            Margin = new Thickness(Margin),
+            Margin = new Thickness(ShadowMargin),
             RenderTransform = _slide,
             Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Opacity = 0.30, Direction = 270 },
             Child = row,
@@ -150,7 +150,7 @@ public sealed class BrightnessOsd : Window
         // A janela inclui a margem da sombra; a pílula fica GapAboveTaskbar acima da área de trabalho.
         var area = SystemParameters.WorkArea;
         Left = area.Left + (area.Width - ActualWidth) / 2;
-        Top = area.Bottom - ActualHeight + Margin - GapAboveTaskbar;
+        Top = area.Bottom - ActualHeight + ShadowMargin - GapAboveTaskbar;
     }
 
     private void AnimateIn()
