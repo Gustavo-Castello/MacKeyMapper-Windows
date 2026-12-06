@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using MacKeyMapper.Core;
 
 // Smoke test sem framework externo: valida a lógica do core que não depende do hook/SO.
@@ -172,12 +173,12 @@ Check("tag inválida vira null", UpdateChecker.ParseTag("latest") == null);
 const string relJson = """
 {"tag_name":"v2.2.0","html_url":"https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/tag/v2.2.0",
  "draft":false,"prerelease":false,
- "assets":[{"name":"MacKeyMapper-Setup.zip","digest":"sha256:ABCDEF",
+ "assets":[{"name":"MacKeyMapper-Setup.zip","digest":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "browser_download_url":"https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/download/v2.2.0/MacKeyMapper-Setup.zip"}]}
 """;
 var upd = UpdateChecker.ParseLatest(relJson, new Version(2, 1, 0));
 Check("release mais nova é detectada", upd != null && upd.Version == new Version(2, 2, 0));
-Check("SHA-256 do GitHub é lido sem o prefixo", upd?.Sha256 == "ABCDEF");
+Check("SHA-256 do GitHub é lido sem o prefixo", string.Equals(upd?.Sha256, "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855", StringComparison.OrdinalIgnoreCase));
 Check("mesma versão não oferece atualização", UpdateChecker.ParseLatest(relJson, new Version(2, 2, 0)) == null);
 Check("release sem o zip não oferece atualização",
     UpdateChecker.ParseLatest(relJson.Replace("MacKeyMapper-Setup.zip\",\"digest", "outro.zip\",\"digest"), new Version(2, 1, 0)) == null);
@@ -186,6 +187,12 @@ Check("pré-release é ignorada",
 Check("download fora do github.com é recusado",
     UpdateChecker.ParseLatest(relJson.Replace("https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/download", "https://evil.example/x"), new Version(2, 1, 0)) == null);
 Check("aviso de atualização vem ligado por padrão", new KeyMapperOptions().CheckForUpdates);
+Check("release sem SHA-256 publicado não oferece atualização (não dá para conferir)",
+    UpdateChecker.ParseLatest(relJson.Replace("\"digest\":\"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",", ""), new Version(2, 1, 0)) == null);
+Check("SHA-256 malformado é recusado",
+    UpdateChecker.ParseLatest(relJson.Replace("sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "sha256:ABCDEF"), new Version(2, 1, 0)) == null);
+Check("download por http (sem TLS) é recusado",
+    UpdateChecker.ParseLatest(relJson.Replace("\"browser_download_url\":\"https://", "\"browser_download_url\":\"http://"), new Version(2, 1, 0)) == null);
 
 // ---------- SpecialKeyDetector: relatórios crus (capturados pela sonda) ----------
 static byte[] Hex(string h) => Convert.FromHexString(h);
@@ -345,6 +352,101 @@ finally
 {
     try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* ignora */ }
 }
+
+// ---------- Traduções: os três idiomas têm as mesmas chaves e os mesmos {0} ----------
+static string Placeholders(string text) =>
+    string.Join(",", System.Text.RegularExpressions.Regex.Matches(text, @"\{\d+\}").Select(m => m.Value).Distinct().OrderBy(x => x));
+var enPack = Loc.PackOf("en");
+foreach (var lang in Loc.Languages.Where(l => l != "en"))
+{
+    var pack = Loc.PackOf(lang);
+    var faltando = enPack.Keys.Where(k => !pack.ContainsKey(k)).ToList();
+    var sobrando = pack.Keys.Where(k => !enPack.ContainsKey(k)).ToList();
+    Check($"idioma {lang} tem todas as chaves do inglês" + (faltando.Count > 0 ? " (faltam: " + string.Join(", ", faltando) + ")" : ""), faltando.Count == 0);
+    Check($"idioma {lang} não tem chaves que o inglês não tem" + (sobrando.Count > 0 ? " (" + string.Join(", ", sobrando) + ")" : ""), sobrando.Count == 0);
+    var difPh = pack.Where(kv => enPack.TryGetValue(kv.Key, out var en) && Placeholders(en) != Placeholders(kv.Value)).Select(kv => kv.Key).ToList();
+    Check($"idioma {lang} usa os mesmos {{0}} do inglês" + (difPh.Count > 0 ? " (" + string.Join(", ", difPh) + ")" : ""), difPh.Count == 0);
+    var vazias = pack.Where(kv => string.IsNullOrWhiteSpace(kv.Value)).Select(kv => kv.Key).ToList();
+    Check($"idioma {lang} não tem textos vazios", vazias.Count == 0);
+}
+
+// ---------- AppConfig: arquivo corrompido não some, gravação atômica ----------
+string corruptDir = Path.Combine(Path.GetTempPath(), "mkm_corrupt_" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(corruptDir);
+try
+{
+    CrashLog.Directory = corruptDir;
+    string cfgPath = Path.Combine(corruptDir, "appsettings.json");
+    const string lixo = "{ \"maps\": [ { \"virtualKey\": 112, \"action\": ";
+    File.WriteAllText(cfgPath, lixo);
+    var cfgCorrupt = new AppConfig(cfgPath);
+    var recovered = cfgCorrupt.Load();
+    Check("config corrompida volta ao padrão", recovered.Maps.Count > 0);
+    Check("config corrompida ganha uma cópia de segurança", cfgCorrupt.RecoveredBackupPath != null && File.Exists(cfgCorrupt.RecoveredBackupPath));
+    Check("a cópia guarda o conteúdo original", cfgCorrupt.RecoveredBackupPath != null && File.ReadAllText(cfgCorrupt.RecoveredBackupPath) == lixo);
+    Check("a recuperação fica anotada no log", File.Exists(CrashLog.FilePath) && File.ReadAllText(CrashLog.FilePath).Contains("config"));
+
+    var enumRuim = new AppConfig(cfgPath);
+    File.WriteAllText(cfgPath, "{ \"maps\": [ { \"virtualKey\": 112, \"action\": \"NaoExiste\" } ] }");
+    var comEnumRuim = enumRuim.Load();
+    Check("ação desconhecida num mapa não derruba o carregamento", comEnumRuim != null && comEnumRuim.Maps != null);
+
+    cfgCorrupt.Save(recovered);
+    Check("gravação não deixa o arquivo temporário para trás", !File.Exists(cfgPath + ".tmp"));
+    var okCfg = new AppConfig(cfgPath);
+    Check("arquivo regravado volta a carregar normalmente", okCfg.Load().Maps.Count == recovered.Maps.Count && okCfg.RecoveredBackupPath == null);
+}
+finally
+{
+    CrashLog.Directory = Path.GetTempPath();
+    try { Directory.Delete(corruptDir, recursive: true); } catch { }
+}
+
+// ---------- CrashLog: grava e gira o arquivo ----------
+string logDir = Path.Combine(Path.GetTempPath(), "mkm_log_" + Guid.NewGuid().ToString("N"));
+try
+{
+    CrashLog.Directory = logDir;
+    CrashLog.Write(new InvalidOperationException("erro de teste 123"), "teste");
+    string conteudo = File.Exists(CrashLog.FilePath) ? File.ReadAllText(CrashLog.FilePath) : "";
+    Check("log registra a origem e a mensagem do erro", conteudo.Contains("teste") && conteudo.Contains("erro de teste 123"));
+    Check("log registra a versão do app", conteudo.Contains(" | v"));
+    File.WriteAllText(CrashLog.FilePath, new string('x', (int)CrashLog.MaxBytes + 10));
+    CrashLog.Write(null, "giro");
+    Check("log grande é girado para .old", File.Exists(CrashLog.FilePath + ".old") && new FileInfo(CrashLog.FilePath).Length < CrashLog.MaxBytes);
+    CrashLog.Directory = Path.Combine(logDir, "\0inválido");
+    CrashLog.Write(new Exception("x"), "pasta ruim"); // não pode lançar
+    Check("log com pasta inválida não lança exceção", true);
+}
+finally
+{
+    try { Directory.Delete(logDir, recursive: true); } catch { }
+}
+
+// ---------- SingleInstance: uma cópia só ----------
+string instName = "MacKeyMapperTest-" + Guid.NewGuid().ToString("N");
+using (var primeira = SingleInstance.Acquire(instName, TimeSpan.Zero))
+{
+    Check("primeira cópia é a principal", primeira.IsFirst);
+    using var avisada = new ManualResetEventSlim(false);
+    primeira.ListenForActivation(() => avisada.Set());
+    bool segundaEhPrincipal = true, sinalizou = false;
+    System.Threading.Tasks.Task.Run(() =>
+    {
+        using var segunda = SingleInstance.Acquire(instName, TimeSpan.FromMilliseconds(200));
+        segundaEhPrincipal = segunda.IsFirst;
+        sinalizou = segunda.SignalFirst();
+    }).Wait();
+    Check("segunda cópia não vira principal", !segundaEhPrincipal);
+    Check("segunda cópia avisa a primeira (abre a janela)", sinalizou && avisada.Wait(TimeSpan.FromSeconds(3)));
+}
+bool depoisEhPrincipal = false;
+System.Threading.Tasks.Task.Run(() =>
+{
+    using var depois = SingleInstance.Acquire(instName, TimeSpan.FromSeconds(1));
+    depoisEhPrincipal = depois.IsFirst;
+}).Wait();
+Check("depois que a primeira fecha, uma nova cópia pode abrir", depoisEhPrincipal);
 
 Console.WriteLine();
 Console.WriteLine(failures == 0 ? "TODOS OS TESTES PASSARAM." : $"{failures} TESTE(S) FALHARAM.");

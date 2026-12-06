@@ -55,6 +55,12 @@ public static class Loc
     /// <summary>Texto com argumentos no formato de string.Format (ex.: "{0}").</summary>
     public static string T(string key, params object[] args) => string.Format(CultureInfo.InvariantCulture, T(key), args);
 
+    /// <summary>Idiomas com dicionário próprio (para os testes de tradução).</summary>
+    public static IReadOnlyCollection<string> Languages => Packs.Keys;
+
+    /// <summary>Chaves e textos de um idioma, sem cair no inglês (para os testes de tradução).</summary>
+    public static IReadOnlyDictionary<string, string> PackOf(string language) => Packs[language];
+
     private static readonly Dictionary<string, Dictionary<string, string>> Packs = new()
     {
         ["en"] = new Dictionary<string, string>
@@ -124,6 +130,7 @@ public static class Loc
             ["tray.updateNotices"] = "Notify about new versions",
             ["tray.updateTo"] = "Update to version {0}…",
             ["tray.openFolder"] = "Open settings folder",
+            ["tray.report"] = "Report a problem…",
             ["tray.exit"] = "Exit",
             ["tray.status.app"] = "MacKeyMapper",
             ["tray.status.active"] = "active",
@@ -151,6 +158,10 @@ public static class Loc
             ["msg.update.downloading"] = "Downloading version {0}…",
             ["msg.update.cancelled"] = "Update cancelled.",
             ["msg.update.failed"] = "Could not update: {0}",
+            ["msg.update.badHash"] = "The downloaded file does not match the published SHA-256. The update was cancelled.",
+            ["msg.crash"] = "Something went wrong, but MacKeyMapper is still running. Details were saved to {0}.",
+            ["msg.config.recovered"] = "Your settings file was damaged, so the defaults were restored. A copy of the old file was saved to {0}.",
+            ["msg.alreadyRunning"] = "MacKeyMapper is already running. Look for its icon in the system tray.",
             ["msg.uninstall.done"] = "MacKeyMapper was removed. Restart the PC to restore the default fn key behaviour. If the keyboard cable is plugged in, unplug it and plug it back in.",
             ["msg.uninstall.ask"] = "Remove MacKeyMapper from this computer?",
             ["dlg.title"] = "Add / edit mapping",
@@ -324,6 +335,7 @@ public static class Loc
             ["tray.updateNotices"] = "Avisar sobre novas versões",
             ["tray.updateTo"] = "Atualizar para a versão {0}…",
             ["tray.openFolder"] = "Abrir pasta de configuração",
+            ["tray.report"] = "Relatar um problema…",
             ["tray.exit"] = "Sair",
             ["tray.status.app"] = "MacKeyMapper",
             ["tray.status.active"] = "ativo",
@@ -350,6 +362,10 @@ public static class Loc
             ["msg.update.downloading"] = "Baixando a versão {0}…",
             ["msg.update.cancelled"] = "Atualização cancelada.",
             ["msg.update.failed"] = "Não consegui atualizar: {0}",
+            ["msg.update.badHash"] = "O arquivo baixado não confere com o SHA-256 publicado. A atualização foi cancelada.",
+            ["msg.crash"] = "Algo deu errado, mas o MacKeyMapper continua funcionando. Os detalhes foram salvos em {0}.",
+            ["msg.config.recovered"] = "O arquivo de configuração estava danificado e o padrão foi restaurado. Uma cópia do arquivo antigo foi salva em {0}.",
+            ["msg.alreadyRunning"] = "O MacKeyMapper já está aberto. Procure o ícone dele na bandeja do sistema.",
             ["msg.uninstall.done"] = "MacKeyMapper foi removido. Reinicie o PC para a tecla fn voltar ao comportamento padrão. Se o cabo do teclado estiver conectado, desconecte e conecte de novo.",
             ["msg.uninstall.ask"] = "Remover o MacKeyMapper deste computador?",
             ["dlg.title"] = "Adicionar / Editar mapeamento",
@@ -523,6 +539,7 @@ public static class Loc
             ["tray.updateNotices"] = "Avisar sobre nuevas versiones",
             ["tray.updateTo"] = "Actualizar a la versión {0}…",
             ["tray.openFolder"] = "Abrir carpeta de configuración",
+            ["tray.report"] = "Informar un problema…",
             ["tray.exit"] = "Salir",
             ["tray.status.app"] = "MacKeyMapper",
             ["tray.status.active"] = "activo",
@@ -549,6 +566,10 @@ public static class Loc
             ["msg.update.downloading"] = "Descargando la versión {0}…",
             ["msg.update.cancelled"] = "Actualización cancelada.",
             ["msg.update.failed"] = "No pude actualizar: {0}",
+            ["msg.update.badHash"] = "El archivo descargado no coincide con el SHA-256 publicado. Se canceló la actualización.",
+            ["msg.crash"] = "Algo salió mal, pero MacKeyMapper sigue funcionando. Los detalles se guardaron en {0}.",
+            ["msg.config.recovered"] = "El archivo de configuración estaba dañado y se restauraron los valores predeterminados. Se guardó una copia del archivo anterior en {0}.",
+            ["msg.alreadyRunning"] = "MacKeyMapper ya está abierto. Busca su icono en la bandeja del sistema.",
             ["msg.uninstall.done"] = "MacKeyMapper se eliminó. Reinicia el PC para que la tecla fn vuelva al comportamiento normal. Si el cable del teclado está conectado, desconéctalo y vuelve a conectarlo.",
             ["msg.uninstall.ask"] = "¿Quitar MacKeyMapper de este equipo?",
             ["dlg.title"] = "Agregar / editar asignación",

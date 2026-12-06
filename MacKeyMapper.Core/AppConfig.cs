@@ -107,13 +107,36 @@ public class AppConfig
             var config = builder.Build();
             config.Bind(options);
         }
-        catch
+        catch (Exception ex)
         {
-            // Se o arquivo estiver corrompido, volta ao padrão.
+            // Arquivo corrompido (ex.: editado à mão ou PC desligado no meio da gravação).
+            // Guarda uma cópia antes de voltar ao padrão, para o próximo Save não apagar
+            // os mapeamentos do usuário sem deixar rastro.
+            RecoveredBackupPath = BackupCorruptFile();
+            CrashLog.Info("config", $"Configuração inválida ({ex.Message}). Cópia: {RecoveredBackupPath ?? "não foi possível copiar"}");
             options = CreateDefaultOptions();
         }
 
         return options;
+    }
+
+    /// <summary>
+    /// Preenchido pelo <see cref="Load"/> quando o arquivo estava corrompido: caminho da
+    /// cópia guardada (appsettings.corrupt-AAAAMMDD-HHMMSS.json). null quando tudo certo.
+    /// </summary>
+    public string? RecoveredBackupPath { get; private set; }
+
+    private string? BackupCorruptFile()
+    {
+        try
+        {
+            string dir = ConfigDirectory;
+            string name = Path.GetFileNameWithoutExtension(_configPath);
+            string backup = Path.Combine(dir, $"{name}.corrupt-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            File.Copy(_configPath, backup, overwrite: true);
+            return backup;
+        }
+        catch { return null; }
     }
 
     public void Save(KeyMapperOptions options)
@@ -125,7 +148,12 @@ public class AppConfig
         }
 
         var json = Newtonsoft.Json.JsonConvert.SerializeObject(options, Newtonsoft.Json.Formatting.Indented);
-        File.WriteAllText(_configPath, json);
+
+        // Gravação atômica: escreve num arquivo temporário e troca de uma vez. Se o PC
+        // desligar no meio, sobra o arquivo antigo inteiro em vez de um JSON pela metade.
+        var tmp = _configPath + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, _configPath, overwrite: true);
     }
 
     private static KeyMapperOptions CreateDefaultOptions()

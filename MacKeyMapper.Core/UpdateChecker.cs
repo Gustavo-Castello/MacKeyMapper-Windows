@@ -13,7 +13,7 @@ using Newtonsoft.Json.Linq;
 namespace MacKeyMapper.Core;
 
 /// <summary>Uma release mais nova encontrada no GitHub.</summary>
-public sealed record UpdateInfo(Version Version, string Tag, string PageUrl, string ZipUrl, string? Sha256);
+public sealed record UpdateInfo(Version Version, string Tag, string PageUrl, string ZipUrl, string Sha256);
 
 /// <summary>
 /// Atualização pelo GitHub Releases, sem servidor próprio: consulta a última release
@@ -76,9 +76,11 @@ public static class UpdateChecker
         string? zip = asset?.Value<string>("browser_download_url");
         if (zip == null || !zip.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) return null;
 
-        string? sha = asset!.Value<string>("digest");
-        if (sha != null && sha.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) sha = sha[7..];
-        else sha = null;
+        // Sem o SHA-256 publicado pelo GitHub não há como conferir o download: não oferece.
+        string? digest = asset!.Value<string>("digest");
+        if (digest == null || !digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) return null;
+        string sha = digest[7..];
+        if (sha.Length != 64 || !sha.All(Uri.IsHexDigit)) return null;
 
         string page = o.Value<string>("html_url") ?? $"https://github.com/{Owner}/{Repo}/releases";
         return new UpdateInfo(ver, tag!, page, zip, sha);
@@ -104,7 +106,9 @@ public static class UpdateChecker
     /// </summary>
     public static async Task<string> DownloadAsync(UpdateInfo info, CancellationToken ct = default)
     {
-        string dir = Path.Combine(Path.GetTempPath(), "MacKeyMapper-update", info.Version.ToString());
+        string root = Path.Combine(Path.GetTempPath(), "MacKeyMapper-update");
+        CleanOldDownloads(root);
+        string dir = Path.Combine(root, info.Version.ToString());
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         Directory.CreateDirectory(dir);
         string zip = Path.Combine(dir, AssetName);
@@ -116,20 +120,31 @@ public static class UpdateChecker
             await resp.Content.CopyToAsync(fs, ct).ConfigureAwait(false);
         }
 
-        if (info.Sha256 != null)
-        {
-            string got;
-            await using (var fs = File.OpenRead(zip))
-                got = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false));
-            if (!got.Equals(info.Sha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("O arquivo baixado não confere (SHA-256 diferente). Atualização cancelada.");
-        }
+        string got;
+        await using (var fs = File.OpenRead(zip))
+            got = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false));
+        if (!got.Equals(info.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException(Loc.T("msg.update.badHash"));
 
         string outDir = Path.Combine(dir, "pkg");
         ZipFile.ExtractToDirectory(zip, outDir);
         string installer = Path.Combine(outDir, "installer", "Install-NoDriver.ps1");
         if (!File.Exists(installer)) throw new FileNotFoundException("Pacote sem o instalador.", installer);
         return installer;
+    }
+
+    /// <summary>Apaga downloads de atualizações anteriores (já instaladas). Melhor esforço.</summary>
+    private static void CleanOldDownloads(string root)
+    {
+        try
+        {
+            if (!Directory.Exists(root)) return;
+            foreach (var d in Directory.GetDirectories(root))
+            {
+                try { Directory.Delete(d, recursive: true); } catch { /* em uso: fica para a próxima */ }
+            }
+        }
+        catch { /* ignora */ }
     }
 
     /// <summary>Roda o instalador em modo atualização (pede UAC). false se o usuário cancelar.</summary>

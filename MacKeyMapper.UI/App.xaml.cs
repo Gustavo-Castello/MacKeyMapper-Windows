@@ -40,13 +40,35 @@ public partial class App : System.Windows.Application
     private bool _autoPatching;
     private bool _hookEnabled = true;
     private Exception? _hookStartError;
+    private SingleInstance? _instance;
+    private int _uiErrors;
+    private DateTime _uiErrorsSince = DateTime.UtcNow;
 
     public App()
     {
         // ---------- Carrega configuração ----------
         _config = new AppConfig();
+        CrashLog.Directory = _config.ConfigDirectory;
         _options = _config.Load();
         Loc.Apply(_options.Language);
+
+        // ---------- Uma cópia só ----------
+        // Duas cópias = dois hooks = cada tecla mapeada dispara duas vezes. A segunda
+        // cópia pede à primeira para abrir a janela e sai antes de instalar qualquer hook.
+        _instance = SingleInstance.Acquire();
+        if (!_instance.IsFirst)
+        {
+            if (!_instance.SignalFirst())
+                System.Windows.MessageBox.Show(Loc.T("msg.alreadyRunning"), "MacKeyMapper",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            _instance.Dispose();
+            Environment.Exit(0);
+        }
+
+        // ---------- Erros inesperados: registra e segue ----------
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashLog.Write(e.ExceptionObject as Exception, "fatal");
+        TaskScheduler.UnobservedTaskException += (_, e) => { CrashLog.Write(e.Exception, "task"); e.SetObserved(); };
 
         // ---------- Monta os componentes ----------
         _remapper = new KeyRemapper(_options.Maps, _options.LogKeyEvents);
@@ -140,6 +162,14 @@ public partial class App : System.Windows.Application
         };
         menu.Items.Add(miFolder);
 
+        var miReport = new ToolStripMenuItem(Loc.T("tray.report"));
+        miReport.Click += (_, _) =>
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = ProjectUrl + "/issues/new/choose", UseShellExecute = true }); }
+            catch { /* sem navegador */ }
+        };
+        menu.Items.Add(miReport);
+
         menu.Items.Add(new ToolStripSeparator());
 
         _miUpdate = new ToolStripMenuItem(Loc.T("tray.checkUpdates"));
@@ -204,6 +234,15 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Outra cópia foi aberta (atalho, menu Iniciar): mostra a janela desta.
+        _instance?.ListenForActivation(() => Dispatcher.BeginInvoke(new Action(ShowMainWindow)));
+
+        if (_config.RecoveredBackupPath != null)
+        {
+            _tray.ShowBalloonTip(10000, "MacKeyMapper",
+                Loc.T("msg.config.recovered", _config.RecoveredBackupPath), ToolTipIcon.Warning);
+        }
 
         if (_hookStartError != null)
         {
@@ -553,6 +592,25 @@ public partial class App : System.Windows.Application
         return null;
     }
 
+    /// <summary>
+    /// Erro inesperado na thread de UI: grava no log e mantém o app vivo (o hook de teclado
+    /// continua valendo). Se os erros se repetirem sem parar, deixa o app fechar.
+    /// </summary>
+    private void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        CrashLog.Write(e.Exception, "ui");
+        var now = DateTime.UtcNow;
+        if (now - _uiErrorsSince > TimeSpan.FromMinutes(1)) { _uiErrorsSince = now; _uiErrors = 0; }
+        if (++_uiErrors > 5) return; // em laço: não segura mais
+
+        e.Handled = true;
+        if (_uiErrors == 1)
+        {
+            try { _tray.ShowBalloonTip(8000, "MacKeyMapper", Loc.T("msg.crash", CrashLog.FilePath), ToolTipIcon.Warning); }
+            catch { /* bandeja indisponível */ }
+        }
+    }
+
     private void ExitApplication()
     {
         // Permite que a janela (se existir) feche de verdade e encerra o app.
@@ -567,6 +625,7 @@ public partial class App : System.Windows.Application
         try { _battery?.Dispose(); } catch { /* ignora */ }
         try { _tray.Visible = false; _tray.Dispose(); } catch { /* ignora */ }
         try { _hook.Dispose(); } catch { /* ignora */ }
+        try { _instance?.Dispose(); } catch { /* ignora */ }
         base.OnExit(e);
     }
 }
