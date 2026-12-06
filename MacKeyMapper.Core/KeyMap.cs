@@ -206,6 +206,10 @@ public class KeyMapperOptions
     [JsonProperty("language")]
     public string Language { get; set; } = "auto";
 
+    /// <summary>Aparência: "auto" (modo claro/escuro do Windows), "light" ou "dark".</summary>
+    [JsonProperty("theme")]
+    public string Theme { get; set; } = "auto";
+
     [JsonProperty("maps")]
     public List<KeyMap> Maps { get; set; } = new();
 }

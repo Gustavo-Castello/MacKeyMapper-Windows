@@ -9,7 +9,7 @@ using MacKeyMapper.UI;
 
 // Gera as capturas da janela principal para o README, sem tocar na área de trabalho:
 // a janela é mostrada fora da tela, desenhada em memória e salva como PNG.
-// Uso: DocRender.exe <pasta-de-saida> <en|pt|es> <caminho para MacKeyMapper.UI\App.xaml>
+// Uso: DocRender.exe <pasta-de-saida> <en|pt|es> <caminho para MacKeyMapper.UI\App.xaml> [light|dark]
 static class Program
 {
     [STAThread]
@@ -23,12 +23,15 @@ static class Program
         string outDir = args[0];
         string lang = args[1];
         string appXaml = args[2];
+        string theme = args.Length > 3 ? args[3] : "light";
+        string suffix = theme == "dark" ? "-dark" : "";
         Directory.CreateDirectory(outDir);
 
         // Textos e recursos (cores, estilos) como no app de verdade.
         Loc.Apply(lang);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Resources.MergedDictionaries.Add(LoadAppResources(appXaml));
+        Theme.Apply(theme);
 
         // Configuração de exemplo (não usa a configuração do usuário).
         string tmp = Path.Combine(Path.GetTempPath(), "MacKeyMapper-docrender");
@@ -50,7 +53,20 @@ static class Program
         };
         win.Show();
         win.UpdateLayout();
-        Save(win, Path.Combine(outDir, $"main-window-{lang}.png"));
+        Save(win, Path.Combine(outDir, $"main-window-{lang}{suffix}.png"));
+
+        // Janela de adicionar/editar mapeamento.
+        var dlg = new AddEditMapWindow(options.Maps[0])
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = -30000,
+            Top = -30000,
+            ShowInTaskbar = false,
+        };
+        dlg.Show();
+        dlg.UpdateLayout();
+        Save(dlg, Path.Combine(outDir, $"edit-window-{lang}{suffix}.png"));
+        dlg.Close();
 
         // Indicador de brilho (pílula), em posição e com a animação de entrada concluída.
         var osd = new BrightnessOsd();
@@ -58,7 +74,7 @@ static class Program
         var until = DateTime.Now.AddMilliseconds(700);
         while (DateTime.Now < until)
             System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
-        Save(osd, Path.Combine(outDir, $"brightness-osd-{lang}.png"));
+        Save(osd, Path.Combine(outDir, $"brightness-osd-{lang}{suffix}.png"));
         osd.Close();
 
         win.Close();

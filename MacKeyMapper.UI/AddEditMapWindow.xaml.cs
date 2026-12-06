@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -84,6 +84,7 @@ public partial class AddEditMapWindow : Window
     public AddEditMapWindow(KeyMap? editing = null, int? initialVirtualKey = null)
     {
         InitializeComponent();
+        Theme.Attach(this);
         _editing = editing;
 
         ActionCombo.ItemsSource = ActionCatalog.All;

@@ -91,6 +91,21 @@ public partial class App : System.Windows.Application
             _hookStartError = ex;
         }
 
+        // Menu da bandeja (WinForms) no mesmo tema. Vale para o processo todo, então uma
+        // troca de tema com o app aberto chega ao menu no próximo início.
+        try
+        {
+#pragma warning disable WFO5001 // API de modo de cor do WinForms ainda marcada como experimental
+            System.Windows.Forms.Application.SetColorMode((_options.Theme ?? "auto") switch
+            {
+                "dark" => SystemColorMode.Dark,
+                "light" => SystemColorMode.Classic,
+                _ => SystemColorMode.System,
+            });
+#pragma warning restore WFO5001
+        }
+        catch { /* sem suporte: menu claro */ }
+
         // ---------- Ícone e menu da bandeja ----------
         _tray = new NotifyIcon
         {
@@ -234,6 +249,10 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Tema claro/escuro (segue o Windows no automático, inclusive se ele mudar com o app aberto).
+        Theme.Apply(_options.Theme);
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         // Outra cópia foi aberta (atalho, menu Iniciar): mostra a janela desta.
         _instance?.ListenForActivation(() => Dispatcher.BeginInvoke(new Action(ShowMainWindow)));
@@ -611,6 +630,12 @@ public partial class App : System.Windows.Application
         }
     }
 
+    private void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != Microsoft.Win32.UserPreferenceCategory.General) return;
+        Dispatcher.BeginInvoke(new Action(() => Theme.Apply(_options.Theme)));
+    }
+
     private void ExitApplication()
     {
         // Permite que a janela (se existir) feche de verdade e encerra o app.
@@ -625,6 +650,7 @@ public partial class App : System.Windows.Application
         try { _battery?.Dispose(); } catch { /* ignora */ }
         try { _tray.Visible = false; _tray.Dispose(); } catch { /* ignora */ }
         try { _hook.Dispose(); } catch { /* ignora */ }
+        try { Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged; } catch { /* ignora */ }
         try { _instance?.Dispose(); } catch { /* ignora */ }
         base.OnExit(e);
     }

@@ -171,6 +171,42 @@ Check("bit energia externa (0x61) com carga cheia = no cabo, carga completa",
 Check("carga fora da faixa é limitada a 100", BatteryReader.Interpret(180, System.Array.Empty<ushort>()).Percent == 100);
 Check("sem a carga no relatório, % fica indisponível", BatteryReader.Interpret(null, new ushort[] { 0x44 }) == (null, true));
 
+// ---------- Tema claro/escuro ----------
+Check("tema: 'auto' segue o Windows escuro", ThemePalette.ResolveDark("auto", windowsIsDark: true));
+Check("tema: 'auto' segue o Windows claro", !ThemePalette.ResolveDark("auto", windowsIsDark: false));
+Check("tema: 'dark' força escuro", ThemePalette.ResolveDark("dark", windowsIsDark: false));
+Check("tema: 'light' força claro", !ThemePalette.ResolveDark("light", windowsIsDark: true));
+Check("tema: valor desconhecido ou vazio segue o Windows", ThemePalette.ResolveDark(null, true) && !ThemePalette.ResolveDark("xyz", false));
+Check("aparência vem em automático por padrão", new KeyMapperOptions().Theme == "auto");
+Check("tema claro e escuro têm as mesmas cores definidas",
+    ThemePalette.Light.Keys.OrderBy(k => k).SequenceEqual(ThemePalette.Dark.Keys.OrderBy(k => k)));
+foreach (var (nome, pal) in new[] { ("claro", ThemePalette.Light), ("escuro", ThemePalette.Dark) })
+{
+    double C(string a, string b) => ThemePalette.Contrast(pal[a], pal[b]);
+    Check($"tema {nome}: texto principal legível no cartão (contraste {C("TextPrimary", "CardBg"):0.0} >= 7)", C("TextPrimary", "CardBg") >= 7);
+    Check($"tema {nome}: texto principal legível no fundo (contraste {C("TextPrimary", "WindowBg"):0.0} >= 7)", C("TextPrimary", "WindowBg") >= 7);
+    Check($"tema {nome}: texto secundário legível (contraste {C("TextSecondary", "CardBg"):0.0} >= 4.5)", C("TextSecondary", "CardBg") >= 4.5);
+    Check($"tema {nome}: ação na pílula legível (contraste {C("AccentText", "AccentSoft"):0.0} >= 4.5)", C("AccentText", "AccentSoft") >= 4.5);
+    Check($"tema {nome}: texto da linha selecionada legível (contraste {C("TextPrimary", "Selection"):0.0} >= 4.5)", C("TextPrimary", "Selection") >= 4.5);
+    double branco = ThemePalette.Contrast("#FFFFFF", pal["Accent"]);
+    Check($"tema {nome}: texto branco no botão azul legível (contraste {branco:0.0} >= 4.5)", branco >= 4.5);
+}
+// Cada cor da paleta existe em App.xaml (senão a troca de tema deixaria algo sem cor).
+string? appXaml = null;
+for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null && appXaml == null; dir = dir.Parent)
+{
+    var cand = Path.Combine(dir.FullName, "MacKeyMapper.UI", "App.xaml");
+    if (File.Exists(cand)) appXaml = cand;
+}
+if (appXaml != null)
+{
+    string xaml = File.ReadAllText(appXaml);
+    var faltamNoXaml = ThemePalette.Light.Keys.Where(k => !xaml.Contains($"x:Key=\"{k}\"")).ToList();
+    Check("todas as cores do tema existem em App.xaml" + (faltamNoXaml.Count > 0 ? " (faltam: " + string.Join(", ", faltamNoXaml) + ")" : ""), faltamNoXaml.Count == 0);
+    var estaticas = ThemePalette.Light.Keys.Where(k => xaml.Contains("{StaticResource " + k + "}")).ToList();
+    Check("App.xaml usa as cores do tema com DynamicResource (troca na hora)" + (estaticas.Count > 0 ? " (estáticas: " + string.Join(", ", estaticas) + ")" : ""), estaticas.Count == 0);
+}
+
 // ---------- Localization: idioma pelo Windows e fallback ----------
 Check("idioma do Windows pt-BR vira pt", Loc.FromCulture(new System.Globalization.CultureInfo("pt-BR")) == "pt");
 Check("idioma do Windows es-MX vira es", Loc.FromCulture(new System.Globalization.CultureInfo("es-MX")) == "es");

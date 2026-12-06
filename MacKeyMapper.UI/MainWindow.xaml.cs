@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     public MainWindow(AppConfig config, KeyMapperOptions options, KeyRemapper remapper, KeyboardHook hook)
     {
         InitializeComponent();
+        Theme.Attach(this);
         _config = config;
         _options = options;
         _remapper = remapper;
@@ -61,6 +62,13 @@ public partial class MainWindow : Window
             LanguageCombo.Items.Add(new System.Windows.Controls.ComboBoxItem { Content = name, Tag = code });
         foreach (System.Windows.Controls.ComboBoxItem item in LanguageCombo.Items)
             if ((string)item.Tag == _options.Language) LanguageCombo.SelectedItem = item;
+        foreach (var code in ThemePalette.Choices)
+        {
+            var item = new System.Windows.Controls.ComboBoxItem { Content = Loc.T("theme." + code), Tag = code };
+            ThemeCombo.Items.Add(item);
+            if (code == (_options.Theme ?? "auto")) ThemeCombo.SelectedItem = item;
+        }
+        if (ThemeCombo.SelectedItem == null) ThemeCombo.SelectedIndex = 0;
         _loadingStartup = false;
 
         // Salva e aplica automaticamente quando a lista muda (add/remove/editar linha).
@@ -351,6 +359,17 @@ public partial class MainWindow : Window
         try { _config.Save(_options); } catch { /* segue em memória */ }
         // Trocar o idioma vale ao reabrir o app (os textos já montados não são refeitos).
         SetSaved(Loc.T("win.quick.language.sub"), Verde);
+    }
+
+    private void Theme_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_loadingStartup || ThemeCombo.SelectedItem is not System.Windows.Controls.ComboBoxItem item) return;
+        string code = (string)item.Tag;
+        if (code == _options.Theme) return;
+        _options.Theme = code;
+        try { _config.Save(_options); } catch { /* segue em memória */ }
+        Theme.Apply(code); // vale na hora, inclusive para esta janela
+        SetSaved(Loc.T("win.theme.saved"), Verde);
     }
 
     private async void CableChargeOnly_Click(object sender, RoutedEventArgs e)
