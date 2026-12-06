@@ -29,17 +29,55 @@ public static class BatteryReader
     private const ushort BatterySystemPage = 0x85;
     private const ushort AbsoluteStateOfCharge = 0x65;
 
+    /// <summary>
+    /// Intervalo recomendado entre leituras. O teclado muda os bits de cabo em menos de
+    /// 3 s (medido); com o caminho em cache cada leitura é só um GET_REPORT pelo Bluetooth.
+    /// </summary>
+    public static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(2);
+
+    // Caminho da coleção de bateria do teclado pelo Bluetooth, para não varrer todos os
+    // dispositivos HID a cada leitura. Some quando o teclado desconecta ou muda para o cabo.
+    private static volatile string? _cachedPath;
+
     /// <summary>Faz uma leitura ao vivo. Nunca lança; devolve None em falha.</summary>
     public static BatteryStatus Read()
     {
-        try { return ReadCore(); }
+        try
+        {
+            var path = _cachedPath;
+            if (path != null)
+            {
+                var fast = ReadBluetoothPath(path);
+                if (fast is BatteryStatus ok) return ok;
+                _cachedPath = null;
+            }
+            return ReadCore();
+        }
         catch { return BatteryStatus.None; }
+    }
+
+    /// <summary>Leitura rápida pelo caminho já conhecido; null se o caminho não serve mais.</summary>
+    private static BatteryStatus? ReadBluetoothPath(string path)
+    {
+        IntPtr h = Open(path);
+        if (h == new IntPtr(-1)) return null;
+        try
+        {
+            var at = new HidNative.HIDD_ATTRIBUTES { Size = Marshal.SizeOf<HidNative.HIDD_ATTRIBUTES>() };
+            if (!HidNative.HidD_GetAttributes(h, ref at) || at.VendorID != AppleBluetoothVid || at.ProductID != 0x0321)
+                return null;
+            var (p, plugged) = TryReadBattery(h);
+            if (p is null) return null;
+            return new BatteryStatus(true, p, plugged);
+        }
+        finally { HidNative.CloseHandle(h); }
     }
 
     private static BatteryStatus ReadCore()
     {
-        bool present = false, charging = false;
+        bool present = false, charging = false, usbPresent = false;
         int? percent = null;
+        string? btPath = null;
 
         HidNative.HidD_GetHidGuid(out Guid hidGuid);
         IntPtr set = HidNative.SetupDiGetClassDevs(ref hidGuid, IntPtr.Zero, IntPtr.Zero,
@@ -73,11 +111,11 @@ public static class BatteryReader
                         if (at.VendorID != AppleBluetoothVid && at.VendorID != AppleUsbVid) continue;
 
                         present = true;
-                        if (at.VendorID == AppleUsbVid) charging = true;       // no cabo => carregando
+                        if (at.VendorID == AppleUsbVid) { charging = true; usbPresent = true; } // no cabo => carregando
                         if (at.VendorID == AppleBluetoothVid && percent is null)
                         {
                             var (p, plugged) = TryReadBattery(h);
-                            if (p is not null) percent = p;
+                            if (p is not null) { percent = p; btPath = path; }
                             if (plugged) charging = true;
                         }
                     }
@@ -88,6 +126,9 @@ public static class BatteryReader
         }
         finally { HidNative.SetupDiDestroyDeviceInfoList(set); }
 
+        // Cache só no caso comum (só Bluetooth). Com o teclado também no USB, a leitura
+        // rápida não veria o cabo, então segue varrendo tudo.
+        _cachedPath = usbPresent ? null : btPath;
         return new BatteryStatus(present, percent, charging);
     }
 
@@ -128,30 +169,44 @@ public static class BatteryReader
                 buf[0] = c.ReportID;
                 if (!HidNative.HidD_GetInputReport(h, buf, buf.Length)) continue;
 
-                bool plugged = ReadPlugged(pp, buf);
+                var flags = ReadFlags(pp, buf);
+                uint? soc = null;
                 if (HidNative.HidP_GetUsageValue(HidNative.HidP_Input, BatterySystemPage, 0, AbsoluteStateOfCharge,
                         out uint v, pp, buf, buf.Length) == HidNative.HIDP_OK)
-                    return (Clamp(v), plugged);
+                    soc = v;
                 // fallback: a usage declarada no próprio cap
-                if (HidNative.HidP_GetUsageValue(HidNative.HidP_Input, c.UsagePage, 0, c.UsageMin,
+                else if (HidNative.HidP_GetUsageValue(HidNative.HidP_Input, c.UsagePage, 0, c.UsageMin,
                         out uint v2, pp, buf, buf.Length) == HidNative.HIDP_OK)
-                    return (Clamp(v2), plugged);
-                if (plugged) return (null, true);
+                    soc = v2;
+                var (pct, plugged) = Interpret(soc, flags);
+                if (pct is not null || plugged) return (pct, plugged);
             }
             return (null, false);
         }
         finally { HidNative.HidD_FreePreparsedData(pp); }
     }
 
-    private static bool ReadPlugged(IntPtr pp, byte[] report)
+    private static ushort[] ReadFlags(IntPtr pp, byte[] report)
     {
         var usages = new ushort[16];
         uint n = (uint)usages.Length;
         if (HidNative.HidP_GetUsages(HidNative.HidP_Input, BatterySystemPage, 0, usages, ref n, pp, report, report.Length) != HidNative.HIDP_OK)
-            return false;
-        for (int i = 0; i < n; i++)
-            if (usages[i] == UsageCharging || usages[i] == UsageExternalPower) return true;
-        return false;
+            return Array.Empty<ushort>();
+        return usages[..(int)n];
+    }
+
+    /// <summary>
+    /// Interpreta o relatório de bateria do Bluetooth: a carga (0–100) e os bits ligados
+    /// da página 0x85. "No cabo" = Charging (0x44) ou energia externa (0x61). Fully
+    /// Charged (0x46) sozinho não indica cabo (aparece também com o teclado cheio e sem cabo).
+    /// Separado do HID para poder ser testado.
+    /// </summary>
+    public static (int? Percent, bool Plugged) Interpret(uint? stateOfCharge, IEnumerable<ushort> flags)
+    {
+        bool plugged = false;
+        foreach (var u in flags)
+            if (u == UsageCharging || u == UsageExternalPower) plugged = true;
+        return (stateOfCharge is uint v ? Clamp(v) : null, plugged);
     }
 
     private static int Clamp(uint v) => v > 100 ? 100 : (int)v;

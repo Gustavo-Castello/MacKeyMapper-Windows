@@ -52,7 +52,7 @@ public sealed class BatteryTrayIcon : IDisposable
         };
         _icon.DoubleClick += (_, _) => OpenRequested?.Invoke();
 
-        _timer = new System.Windows.Forms.Timer { Interval = 10_000 }; // rápido o bastante p/ ver o cabo entrar/sair
+        _timer = new System.Windows.Forms.Timer { Interval = (int)BatteryReader.PollInterval.TotalMilliseconds }; // cabo entra/sai em ~2 s
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
 
@@ -73,9 +73,13 @@ public sealed class BatteryTrayIcon : IDisposable
         });
     }
 
+    private BatteryStatus? _last;
+
     private void Apply(BatteryStatus s)
     {
         _busy = false;
+        if (_last == s && _currentIcon != null) return; // nada mudou: não redesenha
+        _last = s;
         try
         {
             _icon.Text = Trim(Tooltip(s));

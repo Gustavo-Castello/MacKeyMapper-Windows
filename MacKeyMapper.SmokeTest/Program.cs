@@ -155,6 +155,22 @@ Check("BatteryStatus.None é ausente e sem carga", !BatteryStatus.None.Present &
 var bs = new BatteryStatus(true, 87, true);
 Check("BatteryStatus guarda %, presença e carregando", bs.Present && bs.Percent == 87 && bs.Charging);
 
+// ---------- Bateria pelo Bluetooth (modo "cabo só carrega": nunca há conexão USB) ----------
+// Relatório 0x90 real do teclado 0x0321, sem cabo e carregado: 90 04 64 -> bits [0x46], carga 100.
+Check("bateria sem cabo e cheia (só Fully Charged) = 100%, não carregando",
+    BatteryReader.Interpret(100, new ushort[] { 0x46 }) == (100, false));
+// Mesmo teclado com o cabo ligado (modo "cabo só carrega", medido em 2026-12-05): 90 03 64 -> [0x44, 0x61].
+Check("relatório real com cabo (Charging + energia externa) = carregando, 100%",
+    BatteryReader.Interpret(100, new ushort[] { 0x44, 0x61 }) == (100, true));
+Check("bateria sem cabo e sem bits = % lida, não carregando",
+    BatteryReader.Interpret(57, System.Array.Empty<ushort>()) == (57, false));
+Check("bit Charging (0x44) = carregando pelo cabo",
+    BatteryReader.Interpret(57, new ushort[] { 0x44 }) == (57, true));
+Check("bit energia externa (0x61) com carga cheia = no cabo, carga completa",
+    BatteryReader.Interpret(100, new ushort[] { 0x46, 0x61 }) == (100, true));
+Check("carga fora da faixa é limitada a 100", BatteryReader.Interpret(180, System.Array.Empty<ushort>()).Percent == 100);
+Check("sem a carga no relatório, % fica indisponível", BatteryReader.Interpret(null, new ushort[] { 0x44 }) == (null, true));
+
 // ---------- Localization: idioma pelo Windows e fallback ----------
 Check("idioma do Windows pt-BR vira pt", Loc.FromCulture(new System.Globalization.CultureInfo("pt-BR")) == "pt");
 Check("idioma do Windows es-MX vira es", Loc.FromCulture(new System.Globalization.CultureInfo("es-MX")) == "es");

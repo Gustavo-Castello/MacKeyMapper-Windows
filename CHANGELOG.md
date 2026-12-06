@@ -31,7 +31,15 @@ A reliability release. Nothing changes in how your keys work; MacKeyMapper just 
 - **Updates are always verified.** An update is offered only when GitHub publishes the SHA-256 of the package,
   and the download is always checked against it. Leftover downloads from earlier updates are cleaned up.
 
+- **The battery icon follows the cable in about 2 seconds** instead of up to 10. With charge-only cable mode the
+  charging state comes from the keyboard's Bluetooth battery report, which changes within 3 seconds of plugging
+  or unplugging the cable (measured); MacKeyMapper now reads it every 2 seconds, reusing the keyboard's device
+  path so each read costs one small Bluetooth request. The icon is only redrawn when something changes.
+
 ### Fixed
+- The settings window's timers kept reading the battery after the window was closed.
+- Battery reading is now covered by automated checks of the Bluetooth battery report, which is the only source of
+  the percentage and the charging state while charge-only cable mode is on.
 - A compiler warning in the brightness indicator (no visible change).
 
 ## [2.1.0] - 2026-12-05

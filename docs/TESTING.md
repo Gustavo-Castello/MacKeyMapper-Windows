@@ -24,6 +24,7 @@ It covers:
 | ⌘ shortcuts | base and full Mac mode resolution (⌘C, ⌘Q, ⌘←, ⌘⇧3, ⌘Tab…) |
 | Actions | every action type has a catalog entry and an implementation; media keys; native `INPUT` layout |
 | Settings | save/load round-trip, defaults, old files without newer fields, atomic save, damaged-file recovery with a backup copy |
+| Battery | reading the Bluetooth battery report: percentage, charging and external-power bits, full charge without cable |
 | Updates | tag parsing, newer/older/pre-release, missing asset, non-GitHub or plain-HTTP URLs, missing or malformed SHA-256 |
 | Translations | English, Português and Español have exactly the same keys, the same `{0}` placeholders, and no empty texts |
 | Error log | writes source, message and version; rotates at 512 KB; never throws |
@@ -59,17 +60,25 @@ Each step lists the expected result.
 9. Tray → **Mac-style shortcuts** on: ⌘C / ⌘V in Notepad copy and paste; ⌘⇧4 opens the snipping tool. Turn it off again.
 
 ### Battery and cable
-10. Tray battery icon shows the keyboard percentage.
-11. Plug in the USB-C cable (charge-only mode on). → Bolt on the battery icon; fn still works.
+With charge-only mode on, the keyboard never connects over USB: the percentage and the charging state both
+come from the Bluetooth battery report. Check that they follow the cable:
+
+10. Cable unplugged. → The tray battery icon and the app header show the percentage, with no bolt. Compare it with
+    the percentage shown in **Settings → Bluetooth & devices** (they should match within a few percent).
+11. Plug in the USB-C cable. → Within about 3 seconds the bolt appears ("charging", or "on cable, fully charged"
+    at 100%). fn still works, and Device Manager shows no new USB keyboard.
+12. Unplug the cable. → Within about 3 seconds the bolt disappears and the percentage stays.
+13. Turn charge-only mode off, then plug the cable in. → The keyboard switches to USB, the icon shows charging,
+    and fn stops working (expected). Turn charge-only mode back on and replug the cable.
 
 ### Robustness
-12. Exit the app. Open the settings folder (`%APPDATA%\MacKeyMapper`), replace the content of `appsettings.json`
+14. Exit the app. Open the settings folder (`%APPDATA%\MacKeyMapper`), replace the content of `appsettings.json`
     with `{ broken`, and start MacKeyMapper. → A tray notice says the defaults were restored and names the
     `appsettings.corrupt-<date>.json` copy, which contains `{ broken`.
-13. Tray → **Report a problem…** → The GitHub issue form opens in the browser.
+15. Tray → **Report a problem…** → The GitHub issue form opens in the browser.
 
 ### Update and uninstall
-14. With the previous version installed, tray → **Check for updates**. → Offers the new version; accepting it
+16. With the previous version installed, tray → **Check for updates**. → Offers the new version; accepting it
     downloads, asks for administrator rights once, reinstalls and restarts the app with the settings kept.
-15. Uninstall from **Settings → Apps → Installed apps**. → App removed, charge-only mode turned off.
+17. Uninstall from **Settings → Apps → Installed apps**. → App removed, charge-only mode turned off.
     After a restart, fn behaves like before installing.

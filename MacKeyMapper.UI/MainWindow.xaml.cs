@@ -73,11 +73,15 @@ public partial class MainWindow : Window
 
         SetSaved(Loc.T("win.saved.auto"), Cinza);
 
-        // Bateria no cabeçalho: leitura inicial + atualização a cada 10s (fora da thread de UI).
+        // Bateria no cabeçalho: leitura inicial + atualização a cada 2 s (fora da thread de UI).
         UpdateBattery();
-        var batTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        var batTimer = new System.Windows.Threading.DispatcherTimer { Interval = BatteryReader.PollInterval };
         batTimer.Tick += (_, _) => UpdateBattery();
         batTimer.Start();
+
+        // A janela é recriada a cada abertura; sem parar os timers, os da janela fechada
+        // continuariam lendo a bateria em segundo plano.
+        Closed += (_, _) => { timer.Stop(); batTimer.Stop(); };
     }
 
     /// <summary>Lê a carga do teclado (fora da thread de UI) e atualiza a pílula no cabeçalho.</summary>
