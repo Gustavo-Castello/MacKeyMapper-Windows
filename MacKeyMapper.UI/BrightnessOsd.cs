@@ -29,12 +29,12 @@ public sealed class BrightnessOsd : Window
     private const int WS_EX_NOACTIVATE = 0x08000000;
 
     // Medidas aproximadas do indicador nativo do Windows 11 (ajustar lado a lado se preciso).
-    private const double PillWidth = 364;
-    private const double PillHeight = 60;
-    private const double PillRadius = 30;
+    private const double PillWidth = 272;
+    private const double PillHeight = 72;
+    private const double PillRadius = 36;
     private const double Margin = 12;          // espaço transparente para a sombra
-    private const double GapAboveTaskbar = 24; // distância entre a pílula e a área de trabalho
-    private const double TrackWidth = 276;
+    private const double GapAboveTaskbar = 22; // distância entre a pílula e a área de trabalho
+    private const double TrackWidth = 186;
     private const double IconSize = 20;
 
     private static readonly Duration FadeIn = new(TimeSpan.FromMilliseconds(200));
@@ -95,7 +95,7 @@ public sealed class BrightnessOsd : Window
             Width = PillWidth,
             Height = PillHeight,
             CornerRadius = new CornerRadius(PillRadius),
-            Padding = new Thickness(20, 0, 20, 0),
+            Padding = new Thickness(24, 0, 24, 0),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(Margin),
             RenderTransform = _slide,
