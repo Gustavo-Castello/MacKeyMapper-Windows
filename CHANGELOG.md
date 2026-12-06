@@ -4,6 +4,26 @@ All notable changes to MacKeyMapper are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-06
+
+### Added
+- **Dark mode.** MacKeyMapper follows the light or dark mode of Windows, including the title bars, lists,
+  text boxes and the tray menu, and switches as soon as Windows does. A new **Appearance** setting
+  (Automatic, Light, Dark) in the main window lets you force one.
+
+### Changed
+- **Quick settings are easier to read.** Language and Appearance show their title and description on top and
+  a full-width list below, instead of squeezing the title and text next to the list. The panel scrolls when the
+  window is short, so the last button is never cut off.
+- **The mappings table no longer cuts off words.** The Enabled, fn and Suppress columns fit their text in English,
+  Português and Español, and the window opens a little larger (1100 × 760).
+- Check boxes, drop-down lists, text boxes, scroll bars and tooltips follow the app's style in both themes.
+
+### Tests
+- Automated checks that the light and dark palettes define the same colors, that text stays readable
+  (WCAG contrast of at least 7:1 for main text and 4.5:1 for secondary text, links and buttons), and that every
+  theme color is used dynamically in `App.xaml`.
+
 ## [2.2.0] - 2026-12-06
 
 A reliability release. Nothing changes in how your keys work; MacKeyMapper just gets harder to break.
@@ -70,6 +90,7 @@ features above. If you installed the first 2.1.0 package (with `Setup.cmd`), ins
 - Keyboard battery in the system tray.
 - Automatic detection of new or re-paired Apple keyboards.
 
+[2.3.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/tag/v2.0.0

@@ -3,7 +3,7 @@
 2. Extract it to any folder (right-click → **Extract All**).
 3. Double-click **`Setup.exe`** and accept the administrator prompt once.
 
-**Already using MacKeyMapper 2.1.0?** Accept the update notice in the tray (or tray menu → **Check for updates**).
+**Already using MacKeyMapper 2.1.0 or later?** Accept the update notice in the tray (or tray menu → **Check for updates**).
 Your settings are kept.
 
 Secure Boot can stay **on**. No Test Mode, no kernel driver.

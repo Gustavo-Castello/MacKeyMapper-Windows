@@ -1,7 +1,7 @@
 <Project>
   <!-- Versão única do app. Suba aqui a cada release (tag vX.Y.Z no GitHub). -->
   <PropertyGroup>
-    <Version>2.2.0</Version>
+    <Version>2.3.0</Version>
     <Company>NerdWork</Company>
     <Product>MacKeyMapper</Product>
     <Copyright>Copyright (c) 2026 NerdWork</Copyright>

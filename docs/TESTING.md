@@ -26,6 +26,7 @@ It covers:
 | Settings | save/load round-trip, defaults, old files without newer fields, atomic save, damaged-file recovery with a backup copy |
 | Battery | reading the Bluetooth battery report: percentage, charging and external-power bits, full charge without cable |
 | Updates | tag parsing, newer/older/pre-release, missing asset, non-GitHub or plain-HTTP URLs, missing or malformed SHA-256 |
+| Theme | light/dark choice (Automatic follows Windows), both palettes define the same colors, WCAG contrast of text, links and buttons, theme colors used dynamically |
 | Translations | English, Português and Español have exactly the same keys, the same `{0}` placeholders, and no empty texts |
 | Error log | writes source, message and version; rotates at 512 KB; never throws |
 | Single instance | the second copy does not start, signals the first one, and a new copy can start after the first exits |
@@ -71,14 +72,25 @@ come from the Bluetooth battery report. Check that they follow the cable:
 13. Turn charge-only mode off, then plug the cable in. → The keyboard switches to USB, the icon shows charging,
     and fn stops working (expected). Turn charge-only mode back on and replug the cable.
 
+### Layout and theme
+14. Main window in Português and Español (**Language**, then restart). → Table headers and cells are not cut
+    off (Ativo/Activo, fn "sempre"/"siempre", Suprimir). Language and Appearance show the title and description on
+    top and a full-width list below.
+15. Make the window as short as it goes. → The Quick settings panel scrolls and **Open settings folder** can be reached.
+16. **Appearance → Dark**. → The window turns dark at once (title bar, table, lists, check boxes, scroll bars);
+    the add/edit dialog opens dark too. All text is readable.
+17. **Appearance → Automatic**, then switch Windows between light and dark (**Settings → Personalization →
+    Colors → Choose your mode**). → MacKeyMapper follows within a second. After restarting the app the tray
+    menu follows the theme as well.
+
 ### Robustness
-14. Exit the app. Open the settings folder (`%APPDATA%\MacKeyMapper`), replace the content of `appsettings.json`
+18. Exit the app. Open the settings folder (`%APPDATA%\MacKeyMapper`), replace the content of `appsettings.json`
     with `{ broken`, and start MacKeyMapper. → A tray notice says the defaults were restored and names the
     `appsettings.corrupt-<date>.json` copy, which contains `{ broken`.
-15. Tray → **Report a problem…** → The GitHub issue form opens in the browser.
+19. Tray → **Report a problem…** → The GitHub issue form opens in the browser.
 
 ### Update and uninstall
-16. With the previous version installed, tray → **Check for updates**. → Offers the new version; accepting it
+20. With the previous version installed, tray → **Check for updates**. → Offers the new version; accepting it
     downloads, asks for administrator rights once, reinstalls and restarts the app with the settings kept.
-17. Uninstall from **Settings → Apps → Installed apps**. → App removed, charge-only mode turned off.
+21. Uninstall from **Settings → Apps → Installed apps**. → App removed, charge-only mode turned off.
     After a restart, fn behaves like before installing.

@@ -5,7 +5,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.2.0-orange)](../../releases)
+[![Version](https://img.shields.io/badge/version-2.3.0-orange)](../../releases)
 [![Build](https://github.com/Gustavo-Castello/MacKeyMapper-Windows/actions/workflows/build.yml/badge.svg)](https://github.com/Gustavo-Castello/MacKeyMapper-Windows/actions/workflows/build.yml)
 [![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20Portugu%C3%AAs%20%C2%B7%20Espa%C3%B1ol-8A2BE2)](#languages)
 
@@ -14,6 +14,13 @@ Apple keyboard. No kernel driver, no Test Mode, no subscription, no account. It 
 **Secure Boot on**.
 
 ![MacKeyMapper main window with the Mac top row mappings](docs/main-window.png)
+
+<details>
+<summary>Dark mode</summary>
+
+![MacKeyMapper main window in dark mode](docs/main-window-dark.png)
+
+</details>
 
 <p align="center">
   <img src="docs/install-window.png" alt="The windowless installer's progress window" width="420">
@@ -76,6 +83,7 @@ If fn does not respond right after installing, restart the PC once.
 | Apply the Mac top row | **Mac top row** button (F1–F12 become brightness, media and volume) |
 | Pause remapping | Tray menu → **Pause remapping** |
 | Change language | Main window → **Language** (Automatic, Português, English, Español) |
+| Light or dark mode | Main window → **Appearance** (Automatic follows Windows, Light, Dark) |
 
 ## Features
 
@@ -91,6 +99,7 @@ If fn does not respond right after installing, restart the PC once.
 - **Clean install and uninstall**: a windowless `Setup.exe` with a progress window; uninstall from
   **Settings → Apps → Installed apps**.
 - **Multilingual**: English, Português and Español, following your Windows language automatically.
+- **Light and dark mode**: follows the Windows setting (title bars and tray menu included), or pick one under **Appearance**.
 - **Safe by default**: only one copy runs at a time, settings are saved atomically, a damaged settings file is
   backed up instead of lost, and unexpected errors go to a local log while the app keeps running.
 
