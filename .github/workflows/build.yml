@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build MacKeyMapper.sln -c Release
+
+      - name: Smoke tests
+        run: dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest
+
+      - name: Check PowerShell scripts (Windows PowerShell 5.1)
+        shell: powershell
+        run: .\tools\ci\check-scripts.ps1
+
+      - name: Build installer package
+        shell: pwsh
+        run: .\build-package.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MacKeyMapper-Setup
+          path: dist/MacKeyMapper-Setup.zip
+          if-no-files-found: error

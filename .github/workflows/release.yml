@@ -1,0 +1,56 @@
+name: Release
+
+# Publica a release quando uma tag vX.Y.Z é enviada. O pacote é montado aqui, a partir
+# do código da tag, e o GitHub calcula o SHA-256 que o atualizador do app confere.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check tag matches Directory.Build.props
+        id: ver
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content Directory.Build.props
+          $ver = ($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $tag = '${{ github.ref_name }}'
+          if ($tag -ne "v$ver") { throw "Tag $tag does not match Version $ver in Directory.Build.props." }
+          "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Build
+        run: dotnet build MacKeyMapper.sln -c Release
+
+      - name: Smoke tests
+        run: dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest
+
+      - name: Check PowerShell scripts (Windows PowerShell 5.1)
+        shell: powershell
+        run: .\tools\ci\check-scripts.ps1
+
+      - name: Build installer package
+        shell: pwsh
+        run: .\build-package.ps1
+
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: .\tools\ci\release-notes.ps1 -Version '${{ steps.ver.outputs.version }}' -Out notes.md
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          gh release create $tag dist/MacKeyMapper-Setup.zip --title "MacKeyMapper ${{ steps.ver.outputs.version }}" --notes-file notes.md --verify-tag
