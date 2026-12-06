@@ -4,6 +4,14 @@ All notable changes to MacKeyMapper are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] - 2026-12-06
+
+### Changed
+- **No more scroll bars in the main window.** It opens taller and a little wider (1120 × 880), so Quick settings
+  fit without a scroll bar and the mappings table has no horizontal scroll bar, in English, Português and Español.
+  On smaller screens the window is limited to the free area of the screen (above the taskbar); there the Quick
+  settings panel still scrolls when needed.
+
 ## [2.3.0] - 2026-12-06
 
 ### Added
@@ -90,6 +98,7 @@ features above. If you installed the first 2.1.0 package (with `Setup.cmd`), ins
 - Keyboard battery in the system tray.
 - Automatic detection of new or re-paired Apple keyboards.
 
+[2.3.1]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.0.0...v2.1.0

@@ -52,6 +52,7 @@ static class Program
             ShowInTaskbar = false,
         };
         win.Show();
+        Pump(400); // deixa o DataGrid terminar as passadas de layout, como no app real
         win.UpdateLayout();
         Save(win, Path.Combine(outDir, $"main-window-{lang}{suffix}.png"));
 
@@ -94,6 +95,13 @@ static class Program
             "xmlns:local=\"clr-namespace:MacKeyMapper.UI;assembly=MacKeyMapper.UI\">" +
             inner + "</ResourceDictionary>";
         return (ResourceDictionary)XamlReader.Parse(xaml);
+    }
+
+    static void Pump(int ms)
+    {
+        var until = DateTime.Now.AddMilliseconds(ms);
+        while (DateTime.Now < until)
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
     }
 
     static void Save(FrameworkElement el, string path)

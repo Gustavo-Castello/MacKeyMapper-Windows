@@ -5,7 +5,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-2.3.0-orange)](../../releases)
+[![Version](https://img.shields.io/badge/version-2.3.1-orange)](../../releases)
 [![Build](https://github.com/Gustavo-Castello/MacKeyMapper-Windows/actions/workflows/build.yml/badge.svg)](https://github.com/Gustavo-Castello/MacKeyMapper-Windows/actions/workflows/build.yml)
 [![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20Portugu%C3%AAs%20%C2%B7%20Espa%C3%B1ol-8A2BE2)](#languages)
 

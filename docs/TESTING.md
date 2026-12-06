@@ -76,7 +76,9 @@ come from the Bluetooth battery report. Check that they follow the cable:
 14. Main window in Português and Español (**Language**, then restart). → Table headers and cells are not cut
     off (Ativo/Activo, fn "sempre"/"siempre", Suprimir). Language and Appearance show the title and description on
     top and a full-width list below.
-15. Make the window as short as it goes. → The Quick settings panel scrolls and **Open settings folder** can be reached.
+15. Open the main window at its default size. → No scroll bar on the right (Quick settings fit, **Open settings
+    folder** visible) and no horizontal scroll bar under the table. Then make the window as short as it goes. →
+    The Quick settings panel scrolls and **Open settings folder** can be reached.
 16. **Appearance → Dark**. → The window turns dark at once (title bar, table, lists, check boxes, scroll bars);
     the add/edit dialog opens dark too. All text is readable.
 17. **Appearance → Automatic**, then switch Windows between light and dark (**Settings → Personalization →

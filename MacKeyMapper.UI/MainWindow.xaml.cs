@@ -43,6 +43,14 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Theme.Attach(this);
+
+        // Tamanho padrão alto o bastante para os Ajustes rápidos caberem sem rolagem,
+        // mas nunca maior que a área útil da tela (notebooks, escala de 125–150%).
+        var area = SystemParameters.WorkArea;
+        MinHeight = Math.Min(MinHeight, area.Height - 24);
+        MinWidth = Math.Min(MinWidth, area.Width - 24);
+        Height = Math.Min(Height, area.Height - 24);
+        Width = Math.Min(Width, area.Width - 24);
         _config = config;
         _options = options;
         _remapper = remapper;

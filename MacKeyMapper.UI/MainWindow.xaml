@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MacKeyMapper.UI"
         Title="MacKeyMapper"
-        Height="760" Width="1100" MinHeight="560" MinWidth="960"
+        Height="880" Width="1120" MinHeight="560" MinWidth="1040"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanResize"
         Background="{DynamicResource WindowBg}"
@@ -106,10 +106,10 @@
                         <DataGrid.Columns>
                             <DataGridCheckBoxColumn Header="{local:Loc win.col.enabled}" Binding="{Binding Enabled}" Width="64"
                                                     ElementStyle="{StaticResource GridCheckBox}" EditingElementStyle="{StaticResource GridCheckBox}"/>
-                            <DataGridTextColumn Header="{local:Loc win.col.name}" Binding="{Binding Name}" Width="1.3*" MinWidth="120"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.name}" Binding="{Binding Name}" Width="1.3*" MinWidth="100"/>
                             <DataGridTextColumn Header="{local:Loc win.col.key}" Binding="{Binding KeyLabel, Mode=OneWay}" IsReadOnly="True" Width="110"/>
                             <DataGridTextColumn Header="fn" Binding="{Binding FnLabel, Mode=OneWay}" IsReadOnly="True" Width="76"/>
-                            <DataGridTemplateColumn Header="{local:Loc win.col.action}" Width="1.1*" MinWidth="120" SortMemberPath="ActionLabel">
+                            <DataGridTemplateColumn Header="{local:Loc win.col.action}" Width="1.1*" MinWidth="110" SortMemberPath="ActionLabel">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{DynamicResource AccentSoft}" CornerRadius="5"
@@ -120,7 +120,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="{local:Loc win.col.argument}" Binding="{Binding Argument}" Width="0.7*" MinWidth="90"/>
+                            <DataGridTextColumn Header="{local:Loc win.col.argument}" Binding="{Binding Argument}" Width="0.7*" MinWidth="80"/>
                             <DataGridCheckBoxColumn Header="{local:Loc win.col.suppress}" Binding="{Binding SuppressOriginal}" Width="86"
                                                     ElementStyle="{StaticResource GridCheckBox}" EditingElementStyle="{StaticResource GridCheckBox}"/>
                         </DataGrid.Columns>
