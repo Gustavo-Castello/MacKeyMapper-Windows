@@ -42,6 +42,11 @@ public sealed class BrightnessOsd : Window
     private static readonly Duration SlideOut = new(TimeSpan.FromMilliseconds(170));
     private static readonly TimeSpan ShowTime = TimeSpan.FromMilliseconds(1800);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT { public int Left, Top, Right, Bottom; }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string? lpClassName, string? lpWindowName);
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
@@ -164,8 +169,7 @@ public sealed class BrightnessOsd : Window
     private void SlideOutAndHide()
     {
         _hiding = true;
-        var area = SystemParameters.WorkArea;
-        var slide = new DoubleAnimation(Top, area.Bottom + 2, SlideOut)
+        var slide = new DoubleAnimation(Top, TaskbarTop() + 2, SlideOut)
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
         };
@@ -184,9 +188,23 @@ public sealed class BrightnessOsd : Window
     private void UpdateClip(object? sender, EventArgs e)
     {
         if (!_hiding) { _root.Clip = null; return; }
-        var area = SystemParameters.WorkArea;
-        double visible = Math.Clamp(area.Bottom - Top, 0, ActualHeight);
+        double visible = Math.Clamp(TaskbarTop() - Top, 0, ActualHeight);
         _root.Clip = new RectangleGeometry(new Rect(0, 0, ActualWidth, visible));
+    }
+
+    // Topo real da barra de tarefas (em DIPs, para qualquer escala/DPI). Usa a janela
+    // Shell_TrayWnd; se não achar, cai na área de trabalho do Windows.
+    private double TaskbarTop()
+    {
+        double fallback = SystemParameters.WorkArea.Bottom;
+        try
+        {
+            IntPtr tray = FindWindow("Shell_TrayWnd", null);
+            if (tray == IntPtr.Zero || !GetWindowRect(tray, out RECT r)) return fallback;
+            double scale = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice.M22 ?? 1.0;
+            return r.Top * scale;
+        }
+        catch { return fallback; }
     }
 
     private void ApplyTheme()
