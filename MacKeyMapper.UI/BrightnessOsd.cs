@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
+using System.ComponentModel;
 using System.Windows.Threading;
 using Color = System.Windows.Media.Color;
 using Brushes = System.Windows.Media.Brushes;
@@ -29,22 +30,23 @@ public sealed class BrightnessOsd : Window
     private const int WS_EX_NOACTIVATE = 0x08000000;
 
     // Medidas aproximadas do indicador nativo do Windows 11 (ajustar lado a lado se preciso).
-    private const double PillWidth = 272;
-    private const double PillHeight = 72;
-    private const double PillRadius = 36;
+    private const double PillWidth = 170;
+    private const double PillHeight = 46;
+    private const double PillRadius = 8;
     private const double Margin = 12;          // espaço transparente para a sombra
-    private const double GapAboveTaskbar = 22; // distância entre a pílula e a área de trabalho
-    private const double TrackWidth = 186;
-    private const double IconSize = 20;
+    private const double GapAboveTaskbar = 12; // distância entre a pílula e a área de trabalho
+    private const double TrackWidth = 111;
+    private const double IconSize = 13;
 
     private static readonly Duration FadeIn = new(TimeSpan.FromMilliseconds(200));
-    private static readonly Duration FadeOut = new(TimeSpan.FromMilliseconds(180));
+    private static readonly Duration SlideOut = new(TimeSpan.FromMilliseconds(170));
     private static readonly TimeSpan ShowTime = TimeSpan.FromMilliseconds(1800);
 
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
     [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
     private readonly Border _fill;
+    private readonly Grid _root = new();
     private readonly Border _card;
     private readonly Border _track;
     private readonly TextBlock _sun;
@@ -95,17 +97,19 @@ public sealed class BrightnessOsd : Window
             Width = PillWidth,
             Height = PillHeight,
             CornerRadius = new CornerRadius(PillRadius),
-            Padding = new Thickness(24, 0, 24, 0),
+            Padding = new Thickness(14, 0, 14, 0),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(Margin),
             RenderTransform = _slide,
             Effect = new DropShadowEffect { BlurRadius = 18, ShadowDepth = 2, Opacity = 0.30, Direction = 270 },
             Child = row,
         };
-        Content = _card;
+        _root.Children.Add(_card);
+        Content = _root;
+        DependencyPropertyDescriptor.FromProperty(TopProperty, typeof(Window)).AddValueChanged(this, UpdateClip);
 
         _hideTimer = new DispatcherTimer { Interval = ShowTime };
-        _hideTimer.Tick += (_, _) => { _hideTimer.Stop(); FadeOutAndHide(); };
+        _hideTimer.Tick += (_, _) => { _hideTimer.Stop(); SlideOutAndHide(); };
 
         SourceInitialized += (_, _) =>
         {
@@ -128,6 +132,7 @@ public sealed class BrightnessOsd : Window
 
         bool wasHidden = !IsVisible || _hiding;
         _hiding = false;
+        BeginAnimation(TopProperty, null); // cancela uma descida em andamento
         if (!IsVisible) { Opacity = 0; Show(); }
         UpdateLayout();
         PositionAboveTaskbar();
@@ -155,12 +160,33 @@ public sealed class BrightnessOsd : Window
         });
     }
 
-    private void FadeOutAndHide()
+    // Some descendo e sendo recortado pela barra de tarefas (como o indicador nativo).
+    private void SlideOutAndHide()
     {
         _hiding = true;
-        var fade = new DoubleAnimation(Opacity, 0, FadeOut) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn } };
-        fade.Completed += (_, _) => { if (_hiding) { _hiding = false; Hide(); } };
-        BeginAnimation(OpacityProperty, fade);
+        var area = SystemParameters.WorkArea;
+        var slide = new DoubleAnimation(Top, area.Bottom + 2, SlideOut)
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
+        };
+        slide.Completed += (_, _) =>
+        {
+            if (!_hiding) return; // foi mostrado de novo durante a animação
+            _hiding = false;
+            BeginAnimation(TopProperty, null);
+            _root.Clip = null;
+            Hide();
+        };
+        BeginAnimation(TopProperty, slide);
+    }
+
+    // Enquanto desce, a parte abaixo da área de trabalho fica invisível (recorte pela barra).
+    private void UpdateClip(object? sender, EventArgs e)
+    {
+        if (!_hiding) { _root.Clip = null; return; }
+        var area = SystemParameters.WorkArea;
+        double visible = Math.Clamp(area.Bottom - Top, 0, ActualHeight);
+        _root.Clip = new RectangleGeometry(new Rect(0, 0, ActualWidth, visible));
     }
 
     private void ApplyTheme()
