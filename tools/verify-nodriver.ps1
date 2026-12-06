@@ -79,8 +79,8 @@ Check "Descritor: fn -> F24 aplicado" $fnPatched
 Check "Descritor: Lock -> F23 aplicado" $lockPatched
 
 # --- App ----------------------------------------------------------------
-$app = Get-Process -Name MacKeyMapper.UI -ErrorAction SilentlyContinue | Select-Object -First 1
-Check "MacKeyMapper em execucao" ($null -ne $app) $(if ($app) { "PID $($app.Id)" } else { 'nao esta rodando' })
+$app = Get-Process -Name NerdKeys -ErrorAction SilentlyContinue | Select-Object -First 1
+Check "NerdKeys em execucao" ($null -ne $app) $(if ($app) { "PID $($app.Id)" } else { 'nao esta rodando' })
 
 Write-Host ""
 if ($ok) {

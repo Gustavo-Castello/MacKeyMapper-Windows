@@ -39,7 +39,7 @@ if (-not $isAdmin) {
 }
 
 $devRoot = 'HKLM:\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices'
-$outDir = Join-Path $env:ProgramData 'MacKeyMapper\logs'
+$outDir = Join-Path $env:ProgramData 'NerdKeys\logs'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 $logPath = Join-Path $outDir 'patch-fn-lock.log'
 try { Start-Transcript -Path $logPath -Force | Out-Null } catch { }

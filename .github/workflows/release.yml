@@ -30,10 +30,10 @@ jobs:
           "version=$ver" >> $env:GITHUB_OUTPUT
 
       - name: Build
-        run: dotnet build MacKeyMapper.sln -c Release
+        run: dotnet build NerdKeys.sln -c Release
 
       - name: Smoke tests
-        run: dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest
+        run: dotnet run -c Release --no-build --project NerdKeys.SmokeTest
 
       - name: Check PowerShell scripts (Windows PowerShell 5.1)
         shell: powershell
@@ -53,4 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = '${{ github.ref_name }}'
-          gh release create $tag dist/MacKeyMapper-Setup.zip --title "MacKeyMapper ${{ steps.ver.outputs.version }}" --notes-file notes.md --verify-tag
+          # Mesma coisa com o nome antigo: o atualizador do MacKeyMapper (2.1.0 a 2.3.1)
+          # procura esse arquivo. Assim quem tem o nome antigo recebe o NerdKeys sozinho.
+          Copy-Item dist/NerdKeys-Setup.zip dist/MacKeyMapper-Setup.zip
+          gh release create $tag dist/NerdKeys-Setup.zip dist/MacKeyMapper-Setup.zip --title "NerdKeys ${{ steps.ver.outputs.version }}" --notes-file notes.md --verify-tag

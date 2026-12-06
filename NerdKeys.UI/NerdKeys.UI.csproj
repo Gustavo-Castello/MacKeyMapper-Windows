@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>NerdKeys.UI</RootNamespace>
+    <AssemblyName>NerdKeys</AssemblyName>
+    <UseWpf>true</UseWpf>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationIcon>Assets\NerdKeys.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\NerdKeys.ico" />
+    <Resource Include="Assets\NerdKeys.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../NerdKeys.Core/NerdKeys.Core.csproj" />
+  </ItemGroup>
+
+</Project>

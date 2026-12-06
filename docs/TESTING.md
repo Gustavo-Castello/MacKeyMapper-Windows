@@ -1,6 +1,6 @@
-# Testing MacKeyMapper
+# Testing NerdKeys
 
-MacKeyMapper is tested in two layers: automated checks that run on every change, and a short manual
+NerdKeys is tested in two layers: automated checks that run on every change, and a short manual
 script for the parts that need a real Apple keyboard, Bluetooth and Windows.
 
 ## Automated checks
@@ -8,13 +8,13 @@ script for the parts that need a real Apple keyboard, Bluetooth and Windows.
 Run them locally with the .NET 10 SDK:
 
 ```powershell
-dotnet build MacKeyMapper.sln -c Release
-dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest
+dotnet build NerdKeys.sln -c Release
+dotnet run -c Release --no-build --project NerdKeys.SmokeTest
 powershell -NoProfile -File tools\ci\check-scripts.ps1
 .\build-package.ps1
 ```
 
-`MacKeyMapper.SmokeTest` prints one `PASS`/`FAIL` line per check and exits with code 1 if anything fails.
+`NerdKeys.SmokeTest` prints one `PASS`/`FAIL` line per check and exits with code 1 if anything fails.
 It covers:
 
 | Area | What is checked |
@@ -26,6 +26,7 @@ It covers:
 | Settings | save/load round-trip, defaults, old files without newer fields, atomic save, damaged-file recovery with a backup copy |
 | Battery | reading the Bluetooth battery report: percentage, charging and external-power bits, full charge without cable |
 | Updates | tag parsing, newer/older/pre-release, missing asset, non-GitHub or plain-HTTP URLs, missing or malformed SHA-256 |
+| Move from MacKeyMapper | settings and backups copied to the new folder, NerdKeys settings never overwritten, old folder kept, Start with Windows moved to the new entry, release still ships `MacKeyMapper-Setup.zip` |
 | Theme | light/dark choice (Automatic follows Windows), both palettes define the same colors, WCAG contrast of text, links and buttons, theme colors used dynamically |
 | Translations | English, Português and Español have exactly the same keys, the same `{0}` placeholders, and no empty texts |
 | Error log | writes source, message and version; rotates at 512 KB; never throws |
@@ -46,10 +47,10 @@ Run this before a release, on a PC with an Apple Magic Keyboard with Touch ID pa
 Each step lists the expected result.
 
 ### Install and start
-1. Run `Setup.exe` from a freshly extracted `MacKeyMapper-Setup.zip`. → Progress window, then **Done!**; the app
-   opens in the tray; MacKeyMapper appears in **Settings → Apps → Installed apps** with the new version.
-2. Open MacKeyMapper again from the Start menu while it is running. → The settings window of the running copy
-   comes to the front. Task Manager shows **one** `MacKeyMapper.UI.exe`.
+1. Run `Setup.exe` from a freshly extracted `NerdKeys-Setup.zip`. → Progress window, then **Done!**; the app
+   opens in the tray; NerdKeys appears in **Settings → Apps → Installed apps** with the new version.
+2. Open NerdKeys again from the Start menu while it is running. → The settings window of the running copy
+   comes to the front. Task Manager shows **one** `NerdKeys.exe`.
 3. Press F12 (volume up) once. → Volume goes up **one** step.
 
 ### Keys
@@ -82,12 +83,12 @@ come from the Bluetooth battery report. Check that they follow the cable:
 16. **Appearance → Dark**. → The window turns dark at once (title bar, table, lists, check boxes, scroll bars);
     the add/edit dialog opens dark too. All text is readable.
 17. **Appearance → Automatic**, then switch Windows between light and dark (**Settings → Personalization →
-    Colors → Choose your mode**). → MacKeyMapper follows within a second. After restarting the app the tray
+    Colors → Choose your mode**). → NerdKeys follows within a second. After restarting the app the tray
     menu follows the theme as well.
 
 ### Robustness
-18. Exit the app. Open the settings folder (`%APPDATA%\MacKeyMapper`), replace the content of `appsettings.json`
-    with `{ broken`, and start MacKeyMapper. → A tray notice says the defaults were restored and names the
+18. Exit the app. Open the settings folder (`%APPDATA%\NerdKeys`), replace the content of `appsettings.json`
+    with `{ broken`, and start NerdKeys. → A tray notice says the defaults were restored and names the
     `appsettings.corrupt-<date>.json` copy, which contains `{ broken`.
 19. Tray → **Report a problem…** → The GitHub issue form opens in the browser.
 
@@ -96,3 +97,13 @@ come from the Bluetooth battery report. Check that they follow the cable:
     downloads, asks for administrator rights once, reinstalls and restarts the app with the settings kept.
 21. Uninstall from **Settings → Apps → Installed apps**. → App removed, charge-only mode turned off.
     After a restart, fn behaves like before installing.
+
+### Move from MacKeyMapper (3.0.0)
+22. With MacKeyMapper 2.1.0 to 2.3.1 installed and **Start with Windows** on, tray → **Check for updates**. →
+    Offers NerdKeys 3.0.0; accepting it installs it and NerdKeys opens in the tray.
+23. After the update: mappings, language, appearance and the toggles are the same as before; `%APPDATA%\NerdKeys`
+    has `appsettings.json` and `%APPDATA%\MacKeyMapper` is still there.
+24. `C:\Program Files\MacKeyMapper`, the MacKeyMapper Start menu shortcut and the MacKeyMapper entry in
+    **Installed apps** are gone; NerdKeys is listed instead.
+25. Task Manager → **Startup apps** shows NerdKeys (not MacKeyMapper). Sign out and back in. → NerdKeys starts.
+26. Tray → **Fix fn on Apple keyboard**. → Works (scheduled task `\NerdKeys\AutoPatchFn`).

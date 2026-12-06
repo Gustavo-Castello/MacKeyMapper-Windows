@@ -1,0 +1,60 @@
+<Window x:Class="NerdKeys.UI.AddEditMapWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:NerdKeys.UI" Title="{local:Loc dlg.title}"
+        Width="500" SizeToContent="Height"
+        Background="{DynamicResource WindowBg}"
+        Foreground="{DynamicResource TextPrimary}"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Icon="Assets/NerdKeys.ico"
+        FontFamily="Segoe UI Variable Text, Segoe UI">
+    <Border Style="{StaticResource Card}" Margin="16">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="{local:Loc dlg.vk}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <ComboBox x:Name="PresetCombo" Width="260" DisplayMemberPath="Name" SelectedValuePath="Key"
+                      SelectionChanged="PresetCombo_SelectionChanged" Margin="0,0,8,0"/>
+            <TextBox x:Name="VkText" Width="90" MaxLength="8" ToolTip="{local:Loc dlg.vkTip}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2" Text="{local:Loc dlg.name}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBox x:Name="NameText" Grid.Row="3" Margin="0,0,0,10"/>
+
+        <TextBlock Grid.Row="4" Text="{local:Loc dlg.action}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <ComboBox x:Name="ActionCombo" Grid.Row="5" Margin="0,0,0,10"
+                  SelectionChanged="ActionCombo_SelectionChanged"/>
+
+        <TextBlock x:Name="ArgLabel" Grid.Row="6" Text="{local:Loc dlg.arg}" FontWeight="SemiBold" Margin="0,0,0,4"/>
+        <TextBox x:Name="ArgText" Grid.Row="7" Margin="0,0,0,10"/>
+
+        <StackPanel Grid.Row="8" Orientation="Vertical" Margin="0,4,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <TextBlock Text="{local:Loc dlg.when}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="FnCombo" Width="300"
+                          ToolTip="{local:Loc dlg.whenTip}"/>
+            </StackPanel>
+            <CheckBox x:Name="EnabledCheck" Content="{local:Loc dlg.enabled}" IsChecked="True" Margin="0,0,0,6"/>
+            <CheckBox x:Name="SuppressCheck" Content="{local:Loc dlg.suppress}" IsChecked="True"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="9" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="{local:Loc dlg.cancel}" Click="Cancel_Click" Width="95" Margin="0,0,8,0"/>
+            <Button Content="OK" Click="Ok_Click" Width="95" IsDefault="True" Style="{StaticResource AccentButton}"/>
+        </StackPanel>
+    </Grid>
+    </Border>
+</Window>

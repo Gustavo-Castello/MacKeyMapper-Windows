@@ -20,10 +20,10 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Build
-        run: dotnet build MacKeyMapper.sln -c Release
+        run: dotnet build NerdKeys.sln -c Release
 
       - name: Smoke tests
-        run: dotnet run -c Release --no-build --project MacKeyMapper.SmokeTest
+        run: dotnet run -c Release --no-build --project NerdKeys.SmokeTest
 
       - name: Check PowerShell scripts (Windows PowerShell 5.1)
         shell: powershell
@@ -35,6 +35,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: MacKeyMapper-Setup
-          path: dist/MacKeyMapper-Setup.zip
+          name: NerdKeys-Setup
+          path: dist/NerdKeys-Setup.zip
           if-no-files-found: error

@@ -16,7 +16,7 @@ $tmp = Join-Path $env:TEMP "mkm-setup-$([guid]::NewGuid().ToString('N')).cs"
 (Get-Content $src -Raw -Encoding UTF8) -replace 'public const string Version = "[^"]*"', "public const string Version = `"$ver4`"" |
     Set-Content $tmp -Encoding UTF8
 $manifest = Join-Path $root 'setup\Setup.manifest'
-$icon = Join-Path $root 'MacKeyMapper.UI\Assets\MacKeyMapper.ico'
+$icon = Join-Path $root 'NerdKeys.UI\Assets\NerdKeys.ico'
 $out = Join-Path $root 'publish\Setup.exe'
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
 

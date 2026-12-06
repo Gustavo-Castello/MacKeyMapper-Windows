@@ -1,12 +1,12 @@
 ﻿#requires -Version 5.1
 <#
-  Install-NoDriver.ps1 - instalador do MacKeyMapper no MODO SEM DRIVER.
+  Install-NoDriver.ps1 - instalador do NerdKeys no MODO SEM DRIVER.
 
   NAO instala driver de kernel, NAO pede para desligar o Secure Boot nem ligar o
   modo teste. Em vez disso:
     1. (opcional) compila o app em single-file;
-    2. copia o app para "Program Files\MacKeyMapper\app";
-    3. copia as ferramentas (patch do descritor) para "...\MacKeyMapper\tools";
+    2. copia o app para "Program Files\NerdKeys\app";
+    3. copia as ferramentas (patch do descritor) para "...\NerdKeys\tools";
     4. remove qualquer resto do driver antigo (filtro/servico/.sys), se houver;
     5. aplica o patch do descritor HID (fn->F24, Lock->F23) nos teclados pareados;
     6. registra a tarefa de sistema que reaplica o patch sozinho (sem UAC) quando
@@ -41,14 +41,14 @@ if ($RenderPreview) { $Gui = [switch]::new($true) }
 $script:Lang = if ($Lang) { $Lang } else { (Get-UICulture).TwoLetterISOLanguageName }
 $script:Strings = @{
     en = @{
-        'title.install'  = 'Installing MacKeyMapper'
-        'title.update'   = 'Updating MacKeyMapper'
+        'title.install'  = 'Installing NerdKeys'
+        'title.update'   = 'Updating NerdKeys'
         'prep'           = 'Preparing...'
         's.build'        = 'Building the app (single file)'
         'ok.built'       = 'Built'
         'err.build'      = 'Build failed (build-release.ps1 returned {0}).'
         'err.notfound'   = 'Could not find the built app in {0}. Run without -SkipBuild.'
-        's.close'        = 'Closing MacKeyMapper (if it is open)...'
+        's.close'        = 'Closing NerdKeys (if it is open)...'
         'ok.ready'       = 'Ready'
         's.copy'         = 'Copying files...'
         'ok.installedAt' = 'Installed to {0}'
@@ -68,10 +68,11 @@ $script:Strings = @{
         's.shortcut'     = 'Creating the Start menu shortcut...'
         'ok.shortcut'    = 'Start menu shortcut created'
         'warn.shortcut'  = 'Could not create the shortcut: {0}'
-        's.launch'       = 'Opening MacKeyMapper...'
+        'warn.legacy'    = 'Could not fully remove the old MacKeyMapper install: {0}'
+        's.launch'       = 'Opening NerdKeys...'
         'ok.launch'      = 'App started'
-        'fin.update'     = 'Update complete. MacKeyMapper is already open in the tray.'
-        'fin.install'    = 'Done! MacKeyMapper is in the tray, near the clock.'
+        'fin.update'     = 'Update complete. NerdKeys is already open in the tray.'
+        'fin.install'    = 'Done! NerdKeys is in the tray, near the clock.'
         'fin.cable'      = 'If the keyboard cable is plugged in, unplug it and plug it back in.'
         'fin.fail'       = 'Could not finish: {0}'
         'warnings'       = 'Warnings: '
@@ -80,14 +81,14 @@ $script:Strings = @{
         'con.verify'     = 'Check the status with: tools\verify-nodriver.ps1'
     }
     pt = @{
-        'title.install'  = 'Instalando o MacKeyMapper'
-        'title.update'   = 'Atualizando o MacKeyMapper'
+        'title.install'  = 'Instalando o NerdKeys'
+        'title.update'   = 'Atualizando o NerdKeys'
         'prep'           = 'Preparando...'
         's.build'        = 'Compilando o app (arquivo único)'
         'ok.built'       = 'Compilado'
         'err.build'      = 'Falha ao compilar (build-release.ps1 retornou {0}).'
         'err.notfound'   = 'Não encontrei o app compilado em {0}. Rode sem -SkipBuild.'
-        's.close'        = 'Fechando o MacKeyMapper (se estiver aberto)...'
+        's.close'        = 'Fechando o NerdKeys (se estiver aberto)...'
         'ok.ready'       = 'Pronto'
         's.copy'         = 'Copiando os arquivos...'
         'ok.installedAt' = 'Instalado em {0}'
@@ -107,10 +108,11 @@ $script:Strings = @{
         's.shortcut'     = 'Criando o atalho no Menu Iniciar...'
         'ok.shortcut'    = 'Atalho criado no Menu Iniciar'
         'warn.shortcut'  = 'Não consegui criar o atalho: {0}'
-        's.launch'       = 'Abrindo o MacKeyMapper...'
+        'warn.legacy'    = 'Não consegui remover toda a instalação antiga do MacKeyMapper: {0}'
+        's.launch'       = 'Abrindo o NerdKeys...'
         'ok.launch'      = 'App iniciado'
-        'fin.update'     = 'Atualização concluída. O MacKeyMapper já está aberto na bandeja.'
-        'fin.install'    = 'Pronto! O MacKeyMapper está na bandeja, perto do relógio.'
+        'fin.update'     = 'Atualização concluída. O NerdKeys já está aberto na bandeja.'
+        'fin.install'    = 'Pronto! O NerdKeys está na bandeja, perto do relógio.'
         'fin.cable'      = 'Se o cabo do teclado estiver conectado, desconecte e conecte de novo.'
         'fin.fail'       = 'Não foi possível concluir: {0}'
         'warnings'       = 'Avisos: '
@@ -119,14 +121,14 @@ $script:Strings = @{
         'con.verify'     = 'Confira o estado com: tools\verify-nodriver.ps1'
     }
     es = @{
-        'title.install'  = 'Instalando MacKeyMapper'
-        'title.update'   = 'Actualizando MacKeyMapper'
+        'title.install'  = 'Instalando NerdKeys'
+        'title.update'   = 'Actualizando NerdKeys'
         'prep'           = 'Preparando...'
         's.build'        = 'Compilando la app (archivo único)'
         'ok.built'       = 'Compilado'
         'err.build'      = 'Falló la compilación (build-release.ps1 devolvió {0}).'
         'err.notfound'   = 'No encontré la app compilada en {0}. Ejecuta sin -SkipBuild.'
-        's.close'        = 'Cerrando MacKeyMapper (si está abierto)...'
+        's.close'        = 'Cerrando NerdKeys (si está abierto)...'
         'ok.ready'       = 'Listo'
         's.copy'         = 'Copiando archivos...'
         'ok.installedAt' = 'Instalado en {0}'
@@ -146,10 +148,11 @@ $script:Strings = @{
         's.shortcut'     = 'Creando el acceso directo en el menú Inicio...'
         'ok.shortcut'    = 'Acceso directo creado en el menú Inicio'
         'warn.shortcut'  = 'No pude crear el acceso directo: {0}'
-        's.launch'       = 'Abriendo MacKeyMapper...'
+        'warn.legacy'    = 'No pude quitar del todo la instalación antigua de MacKeyMapper: {0}'
+        's.launch'       = 'Abriendo NerdKeys...'
         'ok.launch'      = 'App iniciada'
-        'fin.update'     = 'Actualización completada. MacKeyMapper ya está abierto en la bandeja.'
-        'fin.install'    = '¡Listo! MacKeyMapper está en la bandeja, junto al reloj.'
+        'fin.update'     = 'Actualización completada. NerdKeys ya está abierto en la bandeja.'
+        'fin.install'    = '¡Listo! NerdKeys está en la bandeja, junto al reloj.'
         'fin.cable'      = 'Si el cable del teclado está conectado, desconéctalo y vuelve a conectarlo.'
         'fin.fail'       = 'No se pudo completar: {0}'
         'warnings'       = 'Avisos: '
@@ -197,11 +200,11 @@ if ($Gui) {
     $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
     $f.BackColor = [System.Drawing.Color]::White
     $f.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
-    $exeIcon = Join-Path $PSScriptRoot '..\publish\win-x64\MacKeyMapper.UI.exe'
+    $exeIcon = Join-Path $PSScriptRoot '..\publish\win-x64\NerdKeys.exe'
     try { if (Test-Path $exeIcon) { $f.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Resolve-Path $exeIcon).Path) } } catch { }
 
     $title = New-Object System.Windows.Forms.Label
-    $title.Text = 'MacKeyMapper'; $title.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 14)
+    $title.Text = 'NerdKeys'; $title.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 14)
     $title.AutoSize = $true; $title.Location = New-Object System.Drawing.Point(22, 16)
     $f.Controls.Add($title)
 
@@ -283,10 +286,10 @@ trap {
 }
 
 $repo       = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$installDir = Join-Path $env:ProgramFiles 'MacKeyMapper'
+$installDir = Join-Path $env:ProgramFiles 'NerdKeys'
 $appDir     = Join-Path $installDir 'app'
 $toolsDir   = Join-Path $installDir 'tools'
-$exe        = Join-Path $appDir 'MacKeyMapper.UI.exe'
+$exe        = Join-Path $appDir 'NerdKeys.exe'
 $patchSrc   = Join-Path $repo 'tools\hid-probe\patch-fn-lock.ps1'
 $verifySrc  = Join-Path $repo 'tools\verify-nodriver.ps1'
 $regTask    = Join-Path $repo 'installer\register-autopatch.ps1'
@@ -300,15 +303,34 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { throw (L 'err.build' @($LASTEXITCODE)) }
     Ok (L 'ok.built')
 }
-if (-not (Test-Path (Join-Path $publish 'MacKeyMapper.UI.exe'))) {
+if (-not (Test-Path (Join-Path $publish 'NerdKeys.exe'))) {
     throw (L 'err.notfound' @($publish))
 }
 
 # --- 2. Encerra instancias em execucao -----------------------------------
 Step (L 's.close')
-Get-Process 'MacKeyMapper.UI' -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process 'NerdKeys', 'MacKeyMapper.UI' -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 800
 Ok (L 'ok.ready')
+
+# Vindo do MacKeyMapper (ate a 2.3.1): tira a instalacao com o nome antigo. Os ajustes
+# (%APPDATA%\MacKeyMapper) ficam, e o app copia para %APPDATA%\NerdKeys ao abrir.
+$legacyDir = Join-Path $env:ProgramFiles 'MacKeyMapper'
+$legacyRun = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+try {
+    Unregister-ScheduledTask -TaskName 'AutoPatchFn' -TaskPath '\MacKeyMapper\' -Confirm:$false -ErrorAction SilentlyContinue
+    try {
+        $svcObj = New-Object -ComObject Schedule.Service; $svcObj.Connect()
+        $svcObj.GetFolder('\').DeleteFolder('MacKeyMapper', 0)
+    } catch { }
+    Remove-Item (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'MacKeyMapper.lnk') -Force -ErrorAction SilentlyContinue
+    Remove-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MacKeyMapper' -Recurse -Force -ErrorAction SilentlyContinue
+    if ($null -ne (Get-ItemProperty $legacyRun -Name 'MacKeyMapper' -ErrorAction SilentlyContinue)) {
+        New-ItemProperty $legacyRun -Name 'NerdKeys' -Value "`"$exe`"" -PropertyType String -Force | Out-Null
+        Remove-ItemProperty $legacyRun -Name 'MacKeyMapper' -ErrorAction SilentlyContinue
+    }
+    if (Test-Path $legacyDir) { Remove-Item $legacyDir -Recurse -Force -ErrorAction SilentlyContinue }
+} catch { Warn (L 'warn.legacy' @($_)) }
 
 # --- 3. Copia app + ferramentas ------------------------------------------
 Step (L 's.copy')
@@ -331,16 +353,16 @@ Ok (L 'ok.installedAt' @($installDir))
 try {
     $ver = '0.0.0'
     try { $ver = (Get-Item $exe).VersionInfo.ProductVersion -replace '\+.*$', '' } catch { }
-    $arp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MacKeyMapper'
+    $arp = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\NerdKeys'
     New-Item $arp -Force | Out-Null
     $vals = @{
-        DisplayName     = 'MacKeyMapper'
+        DisplayName     = 'NerdKeys'
         DisplayVersion  = $ver
         Publisher       = 'NerdWork'
         DisplayIcon     = "$exe,0"
         InstallLocation = $installDir
-        URLInfoAbout    = 'https://github.com/Gustavo-Castello/MacKeyMapper-Windows'
-        HelpLink        = 'https://github.com/Gustavo-Castello/MacKeyMapper-Windows'
+        URLInfoAbout    = 'https://github.com/Gustavo-Castello/NerdKeys'
+        HelpLink        = 'https://github.com/Gustavo-Castello/NerdKeys'
         UninstallString = "`"$(Join-Path $installDir 'Setup.exe')`" /uninstall"
         QuietUninstallString = "`"$(Join-Path $installDir 'Setup.exe')`" /uninstall /quiet"
     }
@@ -405,11 +427,11 @@ if (-not $KeepUsb -and -not $Update) {
 Step (L 's.shortcut')
 try {
     $sh = New-Object -ComObject WScript.Shell
-    $lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'MacKeyMapper.lnk'
+    $lnk = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'NerdKeys.lnk'
     $s = $sh.CreateShortcut($lnk)
     $s.TargetPath = $exe
     $s.WorkingDirectory = $appDir
-    $s.Description = 'MacKeyMapper'
+    $s.Description = 'NerdKeys'
     $s.Save()
     Ok (L 'ok.shortcut')
 } catch { Warn (L 'warn.shortcut' @($_)) }

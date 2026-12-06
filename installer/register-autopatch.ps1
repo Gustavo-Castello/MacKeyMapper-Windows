@@ -8,13 +8,13 @@
   Assim o usuário aprova o admin UMA vez (no instalador) e nunca mais vê UAC.
 
   Uso (precisa de admin):
-    register-autopatch.ps1 -ScriptPath "C:\Program Files\MacKeyMapper\tools\patch-fn-lock.ps1"
+    register-autopatch.ps1 -ScriptPath "C:\Program Files\NerdKeys\tools\patch-fn-lock.ps1"
     register-autopatch.ps1 -Unregister
 #>
 param(
     [string]$ScriptPath,
     [switch]$Unregister,
-    [string]$TaskPath = '\MacKeyMapper\',
+    [string]$TaskPath = '\NerdKeys\',
     [string]$TaskName = 'AutoPatchFn'
 )
 
@@ -55,7 +55,7 @@ $settings  = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGo
 
 Register-ScheduledTask -TaskName $TaskName -TaskPath $TaskPath `
     -Action $action -Principal $principal -Settings $settings `
-    -Description 'MacKeyMapper: reaplica o ajuste de fn/Lock do Magic Keyboard (sob demanda).' `
+    -Description 'NerdKeys: reaplica o ajuste de fn/Lock do Magic Keyboard (sob demanda).' `
     -Force | Out-Null
 
 Write-Host "Tarefa registrada: $fullName (SYSTEM, sob demanda)." -ForegroundColor Green

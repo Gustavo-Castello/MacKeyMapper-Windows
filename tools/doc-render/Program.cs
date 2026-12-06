@@ -4,12 +4,12 @@ using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using MacKeyMapper.Core;
-using MacKeyMapper.UI;
+using NerdKeys.Core;
+using NerdKeys.UI;
 
 // Gera as capturas da janela principal para o README, sem tocar na área de trabalho:
 // a janela é mostrada fora da tela, desenhada em memória e salva como PNG.
-// Uso: DocRender.exe <pasta-de-saida> <en|pt|es> <caminho para MacKeyMapper.UI\App.xaml> [light|dark]
+// Uso: DocRender.exe <pasta-de-saida> <en|pt|es> <caminho para NerdKeys.UI\App.xaml> [light|dark]
 static class Program
 {
     [STAThread]
@@ -34,7 +34,7 @@ static class Program
         Theme.Apply(theme);
 
         // Configuração de exemplo (não usa a configuração do usuário).
-        string tmp = Path.Combine(Path.GetTempPath(), "MacKeyMapper-docrender");
+        string tmp = Path.Combine(Path.GetTempPath(), "NerdKeys-docrender");
         Directory.CreateDirectory(tmp);
         var config = new AppConfig(Path.Combine(tmp, "config.json"));
         var options = new KeyMapperOptions { Language = lang };
@@ -92,7 +92,7 @@ static class Program
             "<ResourceDictionary " +
             "xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" " +
             "xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" " +
-            "xmlns:local=\"clr-namespace:MacKeyMapper.UI;assembly=MacKeyMapper.UI\">" +
+            "xmlns:local=\"clr-namespace:NerdKeys.UI;assembly=NerdKeys\">" +
             inner + "</ResourceDictionary>";
         return (ResourceDictionary)XamlReader.Parse(xaml);
     }

@@ -5,7 +5,7 @@ body:
   - type: textarea
     id: idea
     attributes:
-      label: What would you like MacKeyMapper to do?
+      label: What would you like NerdKeys to do?
     validations:
       required: true
   - type: textarea

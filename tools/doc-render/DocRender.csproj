@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../MacKeyMapper.UI/MacKeyMapper.UI.csproj" />
+    <ProjectReference Include="../../NerdKeys.UI/NerdKeys.UI.csproj" />
   </ItemGroup>
 
 </Project>

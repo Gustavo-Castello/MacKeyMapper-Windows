@@ -1,8 +1,25 @@
 # Changelog
 
-All notable changes to MacKeyMapper are listed here. The format follows
+All notable changes to NerdKeys (called MacKeyMapper up to 2.3.1) are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
+
+## [3.0.0] - 2026-12-06
+
+### Changed
+- **MacKeyMapper is now NerdKeys.** New name for the app, the installer, the tray, the window and the GitHub
+  repository (github.com/Gustavo-Castello/NerdKeys; the old address redirects). Nothing changes in how it works.
+- **Automatic move from MacKeyMapper.** Updating from MacKeyMapper 2.1.0 or later through the tray installs NerdKeys
+  and removes the old install (folder in Program Files, Start menu shortcut, scheduled task and the entry in
+  Installed apps). Your mappings and settings are copied from `%APPDATA%\MacKeyMapper` to `%APPDATA%\NerdKeys`
+  (the old folder stays as a backup), and **Start with Windows** keeps working with the new app.
+- The program is now `NerdKeys.exe`, installed in `C:\Program Files\NerdKeys`. The error log is `NerdKeys.log`.
+- Each release also carries `MacKeyMapper-Setup.zip` (same content as `NerdKeys-Setup.zip`) so older versions
+  find the update.
+
+### Tests
+- Automated checks for the move: settings and backups are copied, existing NerdKeys settings are never overwritten,
+  the old folder is kept, and **Start with Windows** moves from the old entry to the new one.
 
 ## [2.3.1] - 2026-12-06
 
@@ -98,8 +115,9 @@ features above. If you installed the first 2.1.0 package (with `Setup.cmd`), ins
 - Keyboard battery in the system tray.
 - Automatic detection of new or re-paired Apple keyboards.
 
-[2.3.1]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.3.0...v2.3.1
-[2.3.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.2.0...v2.3.0
-[2.2.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.1.0...v2.2.0
-[2.1.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/Gustavo-Castello/MacKeyMapper-Windows/releases/tag/v2.0.0
+[3.0.0]: https://github.com/Gustavo-Castello/NerdKeys/compare/v2.3.1...v3.0.0
+[2.3.1]: https://github.com/Gustavo-Castello/NerdKeys/compare/v2.3.0...v2.3.1
+[2.3.0]: https://github.com/Gustavo-Castello/NerdKeys/compare/v2.2.0...v2.3.0
+[2.2.0]: https://github.com/Gustavo-Castello/NerdKeys/compare/v2.1.0...v2.2.0
+[2.1.0]: https://github.com/Gustavo-Castello/NerdKeys/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/Gustavo-Castello/NerdKeys/releases/tag/v2.0.0

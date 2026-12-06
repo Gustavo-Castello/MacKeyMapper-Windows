@@ -1,4 +1,4 @@
-// MacKeyMapper Setup.exe - launcher sem janela de terminal.
+// NerdKeys Setup.exe - launcher sem janela de terminal.
 //
 // Compilado com o csc do .NET Framework 4.x (já vem no Windows 10/11), então o
 // Setup.exe tem poucos KB e não precisa de runtime extra. O manifesto pede
@@ -7,17 +7,17 @@
 //
 //   Setup.exe              instala (ou reinstala) a partir da pasta extraída do zip
 //   Setup.exe /update      igual, mas mantém a escolha do "cabo só carrega" (usado pelo app)
-//   Setup.exe /uninstall   remove o MacKeyMapper (usado por "Aplicativos instalados")
+//   Setup.exe /uninstall   remove o NerdKeys (usado por "Aplicativos instalados")
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("MacKeyMapper Setup")]
-[assembly: AssemblyProduct("MacKeyMapper")]
+[assembly: AssemblyTitle("NerdKeys Setup")]
+[assembly: AssemblyProduct("NerdKeys")]
 [assembly: AssemblyCompany("NerdWork")]
-[assembly: AssemblyDescription("MacKeyMapper installer - Powered by NerdWork")]
+[assembly: AssemblyDescription("NerdKeys installer - Powered by NerdWork")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 NerdWork")]
 [assembly: AssemblyVersion(SetupInfo.Version)]
 [assembly: AssemblyFileVersion(SetupInfo.Version)]
@@ -29,7 +29,7 @@ static class SetupInfo
 
 static class Program
 {
-    const string Title = "MacKeyMapper";
+    const string Title = "NerdKeys";
 
     // Textos no idioma do Windows (pt, en ou es; outros caem em inglês).
     static string T(string key)
@@ -39,13 +39,13 @@ static class Program
         switch (key)
         {
             case "noInstaller":
-                return pt ? "Não encontrei os arquivos do instalador.\n\nExtraia o arquivo MacKeyMapper-Setup.zip inteiro para uma pasta (botão direito > Extrair tudo) e abra o Setup.exe de dentro dessa pasta."
-                  : es ? "No encontré los archivos del instalador.\n\nExtrae MacKeyMapper-Setup.zip completo en una carpeta (clic derecho > Extraer todo) y abre Setup.exe desde dentro de esa carpeta."
-                  : "Could not find the installer files.\n\nExtract MacKeyMapper-Setup.zip completely into a folder (right-click > Extract All) and open Setup.exe from inside that folder.";
+                return pt ? "Não encontrei os arquivos do instalador.\n\nExtraia o arquivo NerdKeys-Setup.zip inteiro para uma pasta (botão direito > Extrair tudo) e abra o Setup.exe de dentro dessa pasta."
+                  : es ? "No encontré los archivos del instalador.\n\nExtrae NerdKeys-Setup.zip completo en una carpeta (clic derecho > Extraer todo) y abre Setup.exe desde dentro de esa carpeta."
+                  : "Could not find the installer files.\n\nExtract NerdKeys-Setup.zip completely into a folder (right-click > Extract All) and open Setup.exe from inside that folder.";
             case "confirmRemove":
-                return pt ? "Remover o MacKeyMapper deste computador?"
-                  : es ? "¿Quitar MacKeyMapper de este equipo?"
-                  : "Remove MacKeyMapper from this computer?";
+                return pt ? "Remover o NerdKeys deste computador?"
+                  : es ? "¿Quitar NerdKeys de este equipo?"
+                  : "Remove NerdKeys from this computer?";
             case "noUninstaller":
                 return pt ? "Não encontrei o desinstalador."
                   : es ? "No encontré el desinstalador."
@@ -91,7 +91,7 @@ static class Program
 
         // Copia os scripts para a pasta temporária: a desinstalação apaga a pasta do app
         // (inclusive este Setup.exe), então ela não pode rodar de dentro dela.
-        string tmp = Path.Combine(Path.GetTempPath(), "MacKeyMapper-uninstall");
+        string tmp = Path.Combine(Path.GetTempPath(), "NerdKeys-uninstall");
         Directory.CreateDirectory(tmp);
         foreach (string name in new[] { "Uninstall-NoDriver.ps1", "cable-charge-only.ps1" })
         {

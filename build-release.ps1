@@ -1,4 +1,4 @@
-﻿# Gera uma versão autônoma single-file do MacKeyMapper.
+﻿# Gera uma versão autônoma single-file do NerdKeys.
 # Uso:  ./build-release.ps1            (win-x64)
 #       ./build-release.ps1 -Rid win-arm64
 
@@ -11,9 +11,9 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $outDir = Join-Path $root "publish/$Rid"
 
-Write-Host "Publicando MacKeyMapper para $Rid ($Configuration)..." -ForegroundColor Cyan
+Write-Host "Publicando NerdKeys para $Rid ($Configuration)..." -ForegroundColor Cyan
 
-dotnet publish (Join-Path $root "MacKeyMapper.UI/MacKeyMapper.UI.csproj") `
+dotnet publish (Join-Path $root "NerdKeys.UI/NerdKeys.UI.csproj") `
     -c $Configuration `
     -r $Rid `
     --self-contained true `
@@ -28,4 +28,4 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "Pronto! Executável em:" -ForegroundColor Green
-Write-Host "  $outDir\MacKeyMapper.UI.exe" -ForegroundColor Green
+Write-Host "  $outDir\NerdKeys.exe" -ForegroundColor Green
